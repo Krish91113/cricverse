@@ -329,7 +329,15 @@ export function AppShell({
           </div>
         </div>
         <div className="border-t border-cv-border/60 py-4 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cv-muted">
-          © 2026 CRICVERSE — CRICKET IS BETTER TOGETHER.
+          © 2026 CRICVERSE — CRICKET IS BETTER TOGETHER. · DEVELOPED BY{' '}
+          <a
+            href="https://www.linkedin.com/in/krish9113/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-cv-lime transition hover:underline"
+          >
+            KRISH
+          </a>
         </div>
       </footer>
 

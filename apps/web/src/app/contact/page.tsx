@@ -16,24 +16,44 @@ export default function ContactPage() {
           </p>
         </div>
 
-        <div className="border border-cv-border bg-cv-card p-6 space-y-3">
-          <p className="cv-label text-cv-ink">BUG REPORTS &amp; FEATURE IDEAS</p>
-          <p className="text-xs leading-relaxed text-cv-dim">
-            Submit bugs, missing player aliases, or gameplay feedback directly through GitHub
-            Issues on the CricVerse repository.
-          </p>
-          <div className="pt-2 flex flex-wrap gap-3">
-            <a
-              href="https://github.com/Krish91113/cricverse/issues"
-              target="_blank"
-              rel="noreferrer"
-              className="cv-btn-primary"
-            >
-              OPEN AN ISSUE
-            </a>
-            <Link href="/games" className="cv-btn-secondary">
-              BACK TO GAMES
-            </Link>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="border border-cv-border bg-cv-card p-6 space-y-3">
+            <p className="cv-label text-cv-lime">CONNECT WITH THE DEVELOPER</p>
+            <p className="text-xs leading-relaxed text-cv-dim">
+              Developed by Krish. Reach out on LinkedIn for collaborations, feedback, or questions
+              about CricVerse.
+            </p>
+            <div className="pt-2">
+              <a
+                href="https://www.linkedin.com/in/krish9113/"
+                target="_blank"
+                rel="noreferrer"
+                className="cv-btn-primary"
+              >
+                LINKEDIN PROFILE
+              </a>
+            </div>
+          </div>
+
+          <div className="border border-cv-border bg-cv-card p-6 space-y-3">
+            <p className="cv-label text-cv-ink">BUG REPORTS &amp; FEATURE IDEAS</p>
+            <p className="text-xs leading-relaxed text-cv-dim">
+              Submit bugs, missing player aliases, or gameplay feedback directly through GitHub
+              Issues on the CricVerse repository.
+            </p>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <a
+                href="https://github.com/Krish91113/cricverse/issues"
+                target="_blank"
+                rel="noreferrer"
+                className="cv-btn-secondary"
+              >
+                OPEN AN ISSUE
+              </a>
+              <Link href="/games" className="cv-btn-secondary">
+                BACK TO GAMES
+              </Link>
+            </div>
           </div>
         </div>
       </div>
