@@ -33,7 +33,13 @@ export function toPublicUser(user: {
 
 @Injectable()
 export class AuthService {
+  private readonly userCache = new Map<string, { user: PublicUser; expiresAt: number }>();
+
   constructor(private readonly prisma: PrismaService) {}
+
+  invalidateUserCache(userId: string): void {
+    this.userCache.delete(userId);
+  }
 
   async register(input: {
     email: string;
@@ -98,8 +104,19 @@ export class AuthService {
     if (!token) return null;
     const payload = verifyJwt(token);
     if (!payload) return null;
+
+    const cached = this.userCache.get(payload.sub);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.user.disabled ? null : cached.user;
+    }
+
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user || user.disabled) return null;
-    return toPublicUser(user);
+    if (!user || user.disabled) {
+      this.userCache.delete(payload.sub);
+      return null;
+    }
+    const pub = toPublicUser(user);
+    this.userCache.set(payload.sub, { user: pub, expiresAt: Date.now() + 15_000 });
+    return pub;
   }
 }

@@ -4,6 +4,7 @@ import {
   MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -37,9 +38,14 @@ type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents> & {
     origin: APP_ENV.frontendOrigin,
     credentials: true,
   },
+  transports: ['websocket', 'polling'],
+  pingInterval: 10000,
+  pingTimeout: 5000,
+  perMessageDeflate: false,
+  httpCompression: false,
 })
 export class ArenaGateway
-  implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleInit
 {
   private readonly logger = new Logger(ArenaGateway.name);
 
@@ -103,38 +109,54 @@ export class ArenaGateway
     });
   }
 
-  async handleConnection(client: TypedSocket): Promise<void> {
-    try {
-      const authToken =
-        typeof client.handshake.auth?.token === 'string'
-          ? client.handshake.auth.token
-          : null;
-      const cookieToken = extractCookieValue(
-        client.handshake.headers.cookie,
-        AUTH_COOKIE_NAME,
-      );
-      const user = await this.authService.verifyTokenToUser(authToken || cookieToken);
-      if (!user) {
-        client.emit('system:error', {
-          code: 'UNAUTHORIZED',
-          message: 'Authentication required for real-time connection.',
-        });
-        client.disconnect(true);
-        return;
+  /**
+   * Authenticates sockets in Socket.IO middleware BEFORE the 'connect' event fires
+   * on the client. This eliminates the race where an immediate 'room:join' arrives
+   * before async handleConnection finishes setting client.data.user.
+   */
+  afterInit(server: Server<ClientToServerEvents, ServerToClientEvents>): void {
+    server.use(async (socket, next) => {
+      try {
+        const authToken =
+          typeof socket.handshake.auth?.token === 'string'
+            ? socket.handshake.auth.token
+            : null;
+        const cookieToken = extractCookieValue(
+          socket.handshake.headers.cookie,
+          AUTH_COOKIE_NAME,
+        );
+        const user = await this.authService.verifyTokenToUser(authToken || cookieToken);
+        if (!user) {
+          return next(new Error('UNAUTHORIZED'));
+        }
+        const typed = socket as TypedSocket;
+        typed.data.user = user;
+        typed.data.roomIds = new Set<string>();
+        return next();
+      } catch (err) {
+        this.logger.warn(`Socket auth middleware failed: ${err instanceof Error ? err.message : String(err)}`);
+        return next(new Error('UNAUTHORIZED'));
       }
-      client.data.user = user;
-      client.data.roomIds = new Set<string>();
-      await client.join(`user:${user.id}`);
-    } catch (err) {
-      this.logger.warn(`Socket auth failed: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
+
+  async handleConnection(client: TypedSocket): Promise<void> {
+    const user = client.data.user;
+    if (!user) {
       client.disconnect(true);
+      return;
     }
+    await client.join(`user:${user.id}`);
   }
 
   async handleDisconnect(client: TypedSocket): Promise<void> {
     const user = client.data.user;
     const roomIds = client.data.roomIds;
-    if (!user || !roomIds) return;
+    if (!user || !roomIds || roomIds.size === 0) return;
+
+    // Avoid falsely marking offline if the same user has another active tab/socket
+    const remainingUserSockets = await this.server.in(`user:${user.id}`).fetchSockets();
+    if (remainingUserSockets.length > 0) return;
 
     for (const roomId of roomIds) {
       await this.roomsService.setConnectionStatus(roomId, user.id, 'DISCONNECTED').catch(() => {});
@@ -153,6 +175,18 @@ export class ArenaGateway
       } catch {
         // Room may no longer exist
       }
+    }
+  }
+
+  /** Allows REST controllers to broadcast instant room updates before navigation completes. */
+  broadcastRoomState(room: RoomView, joinedUser?: { userId: string; displayName: string }): void {
+    this.server?.to(room.id).emit('room:state', room);
+    if (joinedUser) {
+      this.server?.to(room.id).emit('room:player-joined', {
+        roomId: room.id,
+        userId: joinedUser.userId,
+        displayName: joinedUser.displayName,
+      });
     }
   }
 

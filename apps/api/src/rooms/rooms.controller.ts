@@ -2,8 +2,10 @@ import {
   BadRequestException,
   Body,
   Controller,
+  forwardRef,
   Get,
   HttpCode,
+  Inject,
   Param,
   Patch,
   Post,
@@ -18,6 +20,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { RateLimitService } from '../common/rate-limit.service';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { MatchesService } from '../matches/matches.service';
+import { ArenaGateway } from '../realtime/arena.gateway';
 import { RoomsService } from './rooms.service';
 
 const createRoomSchema = z.object({
@@ -47,6 +50,8 @@ export class RoomsController {
     private readonly roomsService: RoomsService,
     private readonly matchesService: MatchesService,
     private readonly rateLimit: RateLimitService,
+    @Inject(forwardRef(() => ArenaGateway))
+    private readonly arenaGateway: ArenaGateway,
   ) {}
 
   @Get('games')
@@ -82,7 +87,11 @@ export class RoomsController {
         message: 'Too many room code attempts. Please wait a moment.',
       });
     }
-    const { room } = await this.roomsService.joinByCode(user.id, body.code);
+    const { room, joined } = await this.roomsService.joinByCode(user.id, body.code);
+    this.arenaGateway.broadcastRoomState(
+      room,
+      joined ? { userId: user.id, displayName: user.displayName } : undefined,
+    );
     return room;
   }
 
@@ -115,23 +124,27 @@ export class RoomsController {
   @Post('rooms/:roomId/ready')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  setReady(
+  async setReady(
     @CurrentUser() user: PublicUser,
     @Param('roomId') roomId: string,
     @Body(new ZodValidationPipe(readySchema)) body: z.infer<typeof readySchema>,
   ) {
-    return this.roomsService.setReady(user.id, roomId, body.isReady);
+    const room = await this.roomsService.setReady(user.id, roomId, body.isReady);
+    this.arenaGateway.broadcastRoomState(room);
+    return room;
   }
 
   @Post('rooms/:roomId/franchise')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  selectFranchise(
+  async selectFranchise(
     @CurrentUser() user: PublicUser,
     @Param('roomId') roomId: string,
     @Body(new ZodValidationPipe(franchiseSchema)) body: z.infer<typeof franchiseSchema>,
   ) {
-    return this.roomsService.selectFranchise(user.id, roomId, body.franchiseKey);
+    const room = await this.roomsService.selectFranchise(user.id, roomId, body.franchiseKey);
+    this.arenaGateway.broadcastRoomState(room);
+    return room;
   }
 
   @Post('rooms/:roomId/lock')

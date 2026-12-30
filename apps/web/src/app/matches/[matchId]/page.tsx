@@ -43,13 +43,29 @@ export default function MatchPage() {
     const socket = getSocket();
     if (!socket) return;
 
+    let retryTimer: number | null = null;
+    let retryCount = 0;
+
     const requestSnapshot = () => {
-      setConnected(true);
+      setConnected(socket.connected);
       socket.emit('match:request-snapshot', { matchId }, (res) => {
-        if (res.ok && res.data && mounted) {
+        if (!mounted) return;
+        if (res.ok && res.data) {
+          retryCount = 0;
           setSnapshot(res.data);
+        } else if (retryCount < 4) {
+          retryCount += 1;
+          retryTimer = window.setTimeout(() => {
+            if (mounted && socket.connected) requestSnapshot();
+          }, 300 * retryCount);
         }
       });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && socket.connected) {
+        requestSnapshot();
+      }
     };
 
     const onDisconnect = () => setConnected(false);
@@ -78,16 +94,19 @@ export default function MatchPage() {
     socket.on('match:state', onMatchState);
     socket.on('match:player-eliminated', onPlayerEliminated);
     socket.on('auction:player-sold', onSold);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     if (socket.connected) requestSnapshot();
 
     return () => {
       mounted = false;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       socket.off('connect', requestSnapshot);
       socket.off('disconnect', onDisconnect);
       socket.off('match:state', onMatchState);
       socket.off('match:player-eliminated', onPlayerEliminated);
       socket.off('auction:player-sold', onSold);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [user, matchId, router, toast]);
 

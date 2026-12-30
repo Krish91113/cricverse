@@ -3,7 +3,7 @@
 import type { AuthResponse, PublicUser } from '@cricverse/shared-types';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch, getStoredToken, setStoredToken } from './api';
-import { disconnectSocket } from './socket';
+import { disconnectSocket, getSocket } from './socket';
 
 interface AuthContextValue {
   user: PublicUser | null;
@@ -46,6 +46,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  // Pre-warm the authenticated WebSocket right after login so lobbies & games connect in 0ms
+  useEffect(() => {
+    if (user) {
+      getSocket();
+    }
+  }, [user]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiFetch<AuthResponse>('/auth/login', {

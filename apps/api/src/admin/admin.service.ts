@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { AuthService } from '../auth/auth.service';
 import {
   compactPlayerKey,
   extractEndingLetter,
@@ -32,6 +33,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cricketData: CricketDataService,
+    private readonly authService: AuthService,
   ) {}
 
   async getOverviewMetrics() {
@@ -290,6 +292,7 @@ export class AdminService {
       select: { id: true, email: true, displayName: true, role: true, disabled: true },
     });
     await this.audit(actorUserId, disabled ? 'USER_DISABLED' : 'USER_ENABLED', 'User', targetUserId, {});
+    this.authService.invalidateUserCache(targetUserId);
     return updated;
   }
 

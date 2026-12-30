@@ -18,7 +18,7 @@ export function getSocket(): CricVerseSocket | null {
   if (!token) return null;
 
   if (socketInstance && socketToken === token) {
-    if (!socketInstance.connected) {
+    if (!socketInstance.connected && !socketInstance.active) {
       socketInstance.connect();
     }
     return socketInstance;
@@ -32,11 +32,14 @@ export function getSocket(): CricVerseSocket | null {
   socketInstance = io(SOCKET_URL, {
     auth: { token },
     withCredentials: true,
+    // Prefer direct WebSocket upgrade with polling fallback for strict firewalls
     transports: ['websocket', 'polling'],
     reconnection: true,
-    reconnectionAttempts: 12,
-    reconnectionDelay: 800,
-    reconnectionDelayMax: 4000,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 250,
+    reconnectionDelayMax: 1500,
+    timeout: 6000,
+    closeOnBeforeunload: true,
   });
 
   return socketInstance;

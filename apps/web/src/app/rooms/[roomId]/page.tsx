@@ -63,21 +63,71 @@ export default function WaitingRoomPage() {
     const socket = getSocket();
     if (!socket) return;
 
-    const handleConnect = () => {
-      setConnected(true);
+    let retryTimer: number | null = null;
+    let retryCount = 0;
+
+    const joinRoomSocket = () => {
+      setConnected(socket.connected);
       socket.emit('room:join', { roomId }, (res) => {
-        if (res.ok && res.data && mounted) {
+        if (!mounted) return;
+        if (res.ok && res.data) {
+          retryCount = 0;
           setRoom(res.data);
           if (res.data.activeMatchId && res.data.status === 'IN_PROGRESS') {
             router.replace(`/matches/${res.data.activeMatchId}`);
           }
+          return;
+        }
+        // Retry promptly if an edge timing glitch occurred instead of silently dropping updates
+        if (retryCount < 4) {
+          retryCount += 1;
+          retryTimer = window.setTimeout(() => {
+            if (mounted && socket.connected) joinRoomSocket();
+          }, 300 * retryCount);
+        } else if (res.error?.message) {
+          toast(res.error.message, 'error');
         }
       });
+    };
+
+    const handleConnect = () => {
+      setConnected(true);
+      joinRoomSocket();
     };
 
     const handleDisconnect = () => setConnected(false);
     const handleRoomState = (updated: RoomView) => {
       if (updated.id === roomId && mounted) setRoom(updated);
+    };
+    const handlePlayerReady = (payload: { roomId: string; userId: string; isReady: boolean }) => {
+      if (payload.roomId !== roomId || !mounted) return;
+      setRoom((prev) =>
+        prev
+          ? {
+              ...prev,
+              players: prev.players.map((p) =>
+                p.userId === payload.userId ? { ...p, isReady: payload.isReady } : p,
+              ),
+            }
+          : prev,
+      );
+    };
+    const handlePresence = (payload: {
+      roomId: string;
+      userId: string;
+      status: 'CONNECTED' | 'DISCONNECTED';
+    }) => {
+      if (payload.roomId !== roomId || !mounted) return;
+      setRoom((prev) =>
+        prev
+          ? {
+              ...prev,
+              players: prev.players.map((p) =>
+                p.userId === payload.userId ? { ...p, connectionStatus: payload.status } : p,
+              ),
+            }
+          : prev,
+      );
     };
     const handleMatchStarted = (payload: { roomId: string; matchId: string }) => {
       if (payload.roomId === roomId) router.push(`/matches/${payload.matchId}`);
@@ -88,21 +138,33 @@ export default function WaitingRoomPage() {
         router.push('/lobby');
       }
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && socket.connected) {
+        joinRoomSocket();
+      }
+    };
 
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('room:state', handleRoomState);
+    socket.on('room:player-ready', handlePlayerReady);
+    socket.on('room:presence', handlePresence);
     socket.on('match:started', handleMatchStarted);
     socket.on('room:kicked', handleKicked);
+    document.addEventListener('visibilitychange', handleVisibility);
     if (socket.connected) handleConnect();
 
     return () => {
       mounted = false;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('room:state', handleRoomState);
+      socket.off('room:player-ready', handlePlayerReady);
+      socket.off('room:presence', handlePresence);
       socket.off('match:started', handleMatchStarted);
       socket.off('room:kicked', handleKicked);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [user, roomId, router, toast]);
 
@@ -139,8 +201,34 @@ export default function WaitingRoomPage() {
   };
 
   const toggleReady = () => {
-    getSocket()?.emit('room:ready', { roomId: room.id, isReady: !(me?.isReady) }, (res) => {
-      if (!res.ok) toast(res.error?.message || 'Failed.', 'error');
+    const nextReady = !(me?.isReady);
+    // Instant local feedback while server confirms
+    setRoom((prev) =>
+      prev
+        ? {
+            ...prev,
+            players: prev.players.map((p) =>
+              p.userId === user.id ? { ...p, isReady: nextReady } : p,
+            ),
+          }
+        : prev,
+    );
+    getSocket()?.emit('room:ready', { roomId: room.id, isReady: nextReady }, (res) => {
+      if (res.ok && res.data) {
+        setRoom(res.data);
+      } else {
+        setRoom((prev) =>
+          prev
+            ? {
+                ...prev,
+                players: prev.players.map((p) =>
+                  p.userId === user.id ? { ...p, isReady: !nextReady } : p,
+                ),
+              }
+            : prev,
+        );
+        toast(res.error?.message || 'Failed to update ready state.', 'error');
+      }
     });
   };
   const selectFranchise = (franchiseKey: string) => {
