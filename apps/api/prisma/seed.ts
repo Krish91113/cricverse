@@ -313,51 +313,58 @@ async function main() {
     await prisma.playerAlias.createMany({ data: batch });
   }
 
-  // 4. Seed local dev accounts (idempotent)
-  const devAccounts = [
-    {
-      email: 'admin@cricverse.local',
-      password: 'Admin@123',
-      displayName: 'CricVerse Admin',
-      avatar: 'trophy',
-      role: 'ADMIN',
-    },
-    {
-      email: 'aarav@cricverse.local',
-      password: 'Player@123',
-      displayName: 'Aarav',
-      avatar: 'cricket-ball',
-      role: 'USER',
-    },
-    {
-      email: 'maya@cricverse.local',
-      password: 'Player@123',
-      displayName: 'Maya',
-      avatar: 'bat',
-      role: 'USER',
-    },
-    {
-      email: 'rohan@cricverse.local',
-      password: 'Player@123',
-      displayName: 'Rohan',
-      avatar: 'stumps',
-      role: 'USER',
-    },
-  ];
+  // 4. Seed local dev accounts ONLY when explicitly enabled for non-production environments
+  const shouldSeedDemoUsers =
+    process.env.SKIP_DEMO_USERS !== 'true' && process.env.NODE_ENV !== 'production';
 
-  for (const acc of devAccounts) {
-    const existing = await prisma.user.findUnique({ where: { email: acc.email } });
-    if (!existing) {
-      await prisma.user.create({
-        data: {
-          email: acc.email,
-          passwordHash: hashPassword(acc.password),
-          displayName: acc.displayName,
-          avatar: acc.avatar,
-          role: acc.role,
-        },
-      });
+  if (shouldSeedDemoUsers) {
+    const devAccounts = [
+      {
+        email: 'admin@cricverse.local',
+        password: 'Admin@123',
+        displayName: 'CricVerse Admin',
+        avatar: 'trophy',
+        role: 'ADMIN',
+      },
+      {
+        email: 'aarav@cricverse.local',
+        password: 'Player@123',
+        displayName: 'Aarav',
+        avatar: 'cricket-ball',
+        role: 'USER',
+      },
+      {
+        email: 'maya@cricverse.local',
+        password: 'Player@123',
+        displayName: 'Maya',
+        avatar: 'bat',
+        role: 'USER',
+      },
+      {
+        email: 'rohan@cricverse.local',
+        password: 'Player@123',
+        displayName: 'Rohan',
+        avatar: 'stumps',
+        role: 'USER',
+      },
+    ];
+
+    for (const acc of devAccounts) {
+      const existing = await prisma.user.findUnique({ where: { email: acc.email } });
+      if (!existing) {
+        await prisma.user.create({
+          data: {
+            email: acc.email,
+            passwordHash: hashPassword(acc.password),
+            displayName: acc.displayName,
+            avatar: acc.avatar,
+            role: acc.role,
+          },
+        });
+      }
     }
+  } else {
+    console.log('Skipping demo/dev user accounts (production-safe mode).');
   }
 
   const [totalPlayers, totalAliases] = await Promise.all([

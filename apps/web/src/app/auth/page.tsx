@@ -72,41 +72,43 @@ function AuthFormInner() {
           </p>
         </div>
 
-        <div className="mt-8 border-t border-cv-border pt-4">
-          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-cv-muted">
-            LOCAL DEV ACCOUNTS
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => quickFill('aarav@cricverse.local', 'Player@123')}
-              className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
-            >
-              AARAV
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill('maya@cricverse.local', 'Player@123')}
-              className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
-            >
-              MAYA
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill('rohan@cricverse.local', 'Player@123')}
-              className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
-            >
-              ROHAN
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill('admin@cricverse.local', 'Admin@123')}
-              className="border border-cv-gold/60 bg-cv-gold/10 px-2.5 py-1 font-mono text-[10px] uppercase text-cv-gold transition hover:bg-cv-gold hover:text-[#080A08]"
-            >
-              ADMIN
-            </button>
+        {process.env.NODE_ENV !== 'production' && (
+          <div className="mt-8 border-t border-cv-border pt-4">
+            <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-cv-muted">
+              LOCAL DEV ACCOUNTS
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => quickFill('aarav@cricverse.local', 'Player@123')}
+                className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
+              >
+                AARAV
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill('maya@cricverse.local', 'Player@123')}
+                className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
+              >
+                MAYA
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill('rohan@cricverse.local', 'Player@123')}
+                className="border border-cv-border bg-cv-card px-2.5 py-1 font-mono text-[10px] uppercase text-cv-ink transition hover:border-cv-lime hover:text-cv-lime"
+              >
+                ROHAN
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill('admin@cricverse.local', 'Admin@123')}
+                className="border border-cv-gold/60 bg-cv-gold/10 px-2.5 py-1 font-mono text-[10px] uppercase text-cv-gold transition hover:bg-cv-gold hover:text-[#080A08]"
+              >
+                ADMIN
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Form */}
