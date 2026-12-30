@@ -28,6 +28,7 @@ function CreateRoomInner() {
   const [startingLives, setStartingLives] = useState(3);
   const [maxRounds, setMaxRounds] = useState(10);
   const [invalidBehavior, setInvalidBehavior] = useState<'LOSE_TURN' | 'KEEP_TURN'>('LOSE_TURN');
+  const [allowTypoTolerance, setAllowTypoTolerance] = useState(true);
 
   // Auction settings
   const [auctionMode, setAuctionMode] = useState<AuctionMode>('QUICK');
@@ -65,6 +66,7 @@ function CreateRoomInner() {
               startingLives,
               maxRounds,
               invalidAnswerBehavior: invalidBehavior,
+              allowTypoTolerance,
             }
           : {
               gameKey: 'auction',
@@ -221,17 +223,28 @@ function CreateRoomInner() {
                     className="cv-input"
                   />
                 </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="invalidRule" className="cv-label mb-1.5 block">On Invalid Answer</label>
-                  <select
-                    id="invalidRule"
-                    value={invalidBehavior}
-                    onChange={(e) => setInvalidBehavior(e.target.value as 'LOSE_TURN' | 'KEEP_TURN')}
-                    className="cv-input"
-                  >
-                    <option value="LOSE_TURN">Apply Penalty &amp; End Turn (Default)</option>
-                    <option value="KEEP_TURN">Apply Penalty &amp; Keep Turn</option>
-                  </select>
+                <div className="sm:col-span-2 space-y-3">
+                  <div>
+                    <label htmlFor="invalidRule" className="cv-label mb-1.5 block">On Invalid Answer</label>
+                    <select
+                      id="invalidRule"
+                      value={invalidBehavior}
+                      onChange={(e) => setInvalidBehavior(e.target.value as 'LOSE_TURN' | 'KEEP_TURN')}
+                      className="cv-input"
+                    >
+                      <option value="LOSE_TURN">Apply Penalty &amp; End Turn (Default)</option>
+                      <option value="KEEP_TURN">Apply Penalty &amp; Keep Turn</option>
+                    </select>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2.5 text-xs text-cv-ink">
+                    <input
+                      type="checkbox"
+                      checked={allowTypoTolerance}
+                      onChange={(e) => setAllowTypoTolerance(e.target.checked)}
+                      className="h-4 w-4 accent-[#C8FF45]"
+                    />
+                    Graceful Spelling Tolerance (auto-match minor typos like &quot;Virat Kholi&quot; → &quot;Virat Kohli&quot;)
+                  </label>
                 </div>
               </>
             ) : (

@@ -28,6 +28,7 @@ const setEnum = z.enum([
   'UNCAPPED_PLAYERS',
   'LEGENDS',
   'ACCELERATED',
+  'NAME_CHAIN_POOL',
 ]);
 
 const createPlayerSchema = z.object({

@@ -7,6 +7,7 @@ import {
   getTurnDurationSeconds,
   LookupCricketPlayer,
   mergeNameChainSettings,
+  PrecomputedSearchEntry,
   rankNameChainPlayers,
   shouldEndNameChainMatch,
 } from '@cricverse/game-rules';
@@ -29,6 +30,7 @@ interface ActiveNameChainState {
   processedKeys: Map<string, NameChainFeedback>;
   playersByNormalized: Map<string, LookupCricketPlayer>;
   playersByCompact: Map<string, LookupCricketPlayer>;
+  letterBuckets: Map<string, PrecomputedSearchEntry[]>;
   allLookupPlayers: LookupCricketPlayer[];
   eventSeq: number;
 }
@@ -63,7 +65,7 @@ export class NameChainEngine {
   async initializeMatch(matchId: string, room: RoomView): Promise<NameChainSnapshot> {
     const settings = mergeNameChainSettings(room.settings as Partial<NameChainSettings>);
     const lookupPlayers = await this.cricketData.loadActiveLookupPlayers();
-    const { byNormalized, byCompact } = buildPlayerLookupMaps(lookupPlayers);
+    const { byNormalized, byCompact, byLetterBuckets } = buildPlayerLookupMaps(lookupPlayers);
 
     // Determine starting player seat
     const orderedPlayers = [...room.players].sort((a, b) => a.seat - b.seat);
@@ -125,6 +127,7 @@ export class NameChainEngine {
       processedKeys: new Map(),
       playersByNormalized: byNormalized,
       playersByCompact: byCompact,
+      letterBuckets: byLetterBuckets,
       allLookupPlayers: lookupPlayers,
       eventSeq: 0,
     };
@@ -242,6 +245,7 @@ export class NameChainEngine {
       playersByNormalizedKey: state.playersByNormalized,
       playersByCompactKey: state.playersByCompact,
       allCandidates: state.allLookupPlayers,
+      letterBuckets: state.letterBuckets,
       elapsedMs,
       currentStreak: player.streak,
       settings: snap.settings,
@@ -297,6 +301,7 @@ export class NameChainEngine {
         pointsDelta: outcome.pointsDelta,
         fastBonus: outcome.fastBonus,
         streakBonus: outcome.streakBonus,
+        autoCorrected: outcome.autoCorrected,
         submittedAt: new Date(now).toISOString(),
         elapsedMs,
       });
@@ -331,6 +336,7 @@ export class NameChainEngine {
       accepted: outcome.accepted,
       submittedText: rawAnswer.trim(),
       canonicalName: outcome.matchedPlayer?.canonicalName,
+      autoCorrected: outcome.autoCorrected,
       reason: outcome.reason,
       message: outcome.message,
       pointsDelta: outcome.pointsDelta,

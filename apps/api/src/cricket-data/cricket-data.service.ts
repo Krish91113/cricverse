@@ -5,14 +5,22 @@ import { PrismaService } from '../common/prisma.service';
 
 @Injectable()
 export class CricketDataService {
+  private cachedLookupPlayers: LookupCricketPlayer[] | null = null;
+
   constructor(private readonly prisma: PrismaService) {}
+
+  invalidateCache(): void {
+    this.cachedLookupPlayers = null;
+  }
 
   async listPlayers(options?: {
     search?: string;
     activeOnly?: boolean;
     auctionSet?: string;
     includeLegends?: boolean;
+    limit?: number;
   }): Promise<CricketPlayerDto[]> {
+    const take = Math.min(500, Math.max(20, options?.limit ?? (options?.search ? 100 : 150)));
     const players = await this.prisma.cricketPlayer.findMany({
       where: {
         ...(options?.activeOnly ? { active: true } : {}),
@@ -28,18 +36,37 @@ export class CricketDataService {
       },
       include: { aliases: true },
       orderBy: [{ rating: 'desc' }, { canonicalName: 'asc' }],
+      take,
     });
 
     return players.map((p) => this.mapDto(p));
   }
 
+  /**
+   * Returns all active cricketers (19,000+ world registry + curated stars) for
+   * Cricket Name Chain. Cached in memory and invalidated on admin edits so match
+   * starts stay instant.
+   */
   async loadActiveLookupPlayers(): Promise<LookupCricketPlayer[]> {
+    if (this.cachedLookupPlayers) {
+      return this.cachedLookupPlayers;
+    }
+
     const players = await this.prisma.cricketPlayer.findMany({
       where: { active: true },
-      include: { aliases: true },
+      select: {
+        id: true,
+        canonicalName: true,
+        normalizedName: true,
+        startingLetter: true,
+        endingLetter: true,
+        aliases: {
+          select: { alias: true },
+        },
+      },
     });
 
-    return players.map((p) => ({
+    this.cachedLookupPlayers = players.map((p) => ({
       id: p.id,
       canonicalName: p.canonicalName,
       normalizedName: p.normalizedName,
@@ -47,12 +74,19 @@ export class CricketDataService {
       endingLetter: p.endingLetter,
       aliases: p.aliases.map((a) => a.alias),
     }));
+
+    return this.cachedLookupPlayers;
   }
 
+  /**
+   * Loads only curated/rated auction-eligible players for IPL Auction Arena
+   * (excludes NAME_CHAIN_POOL rows that lack verified role/rating/country data).
+   */
   async loadAuctionPool(includeLegends: boolean) {
     return this.prisma.cricketPlayer.findMany({
       where: {
         active: true,
+        auctionSet: { not: 'NAME_CHAIN_POOL' },
         ...(includeLegends ? {} : { isLegend: false }),
       },
       orderBy: [{ rating: 'desc' }, { canonicalName: 'asc' }],

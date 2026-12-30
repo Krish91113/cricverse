@@ -103,7 +103,70 @@ describe('Cricket Name Chain normalization & validation', () => {
     expect(dup.nextStreak).toBe(0);
   });
 
-  it('rejects unknown/fake player names without fuzzy auto-acceptance', () => {
+  it('gracefully auto-corrects realistic spelling mistakes when typo tolerance is on', () => {
+    const cases: Array<[string, string, string]> = [
+      ['AB de Villierz', 'A', 'AB de Villiers'],
+      ['Ab de Viliers', 'A', 'AB de Villiers'],
+      ['Virat Kholi', 'V', 'Virat Kohli'],
+      ['Viraat Kohli', 'V', 'Virat Kohli'],
+      ['Rohit Shrma', 'R', 'Rohit Sharma'],
+      ['Suryakumar Yadaw', 'S', 'Suryakumar Yadav'],
+      ['MS Doni', 'M', 'MS Dhoni'],
+      ['Adam Zmpa', 'A', 'Adam Zampa'],
+    ];
+
+    for (const [typed, req, expected] of cases) {
+      const res = evaluateNameChainSubmission({
+        rawAnswer: typed,
+        requiredLetter: req,
+        usedPlayerIds: new Set(),
+        playersByNormalizedKey: maps.byNormalized,
+        playersByCompactKey: maps.byCompact,
+        allCandidates: samplePlayers,
+        letterBuckets: maps.byLetterBuckets,
+        elapsedMs: 6000,
+        currentStreak: 0,
+        settings: { ...DEFAULT_NAME_CHAIN_SETTINGS, allowTypoTolerance: true },
+      });
+      expect(res.accepted, `Expected "${typed}" to match "${expected}"`).toBe(true);
+      expect(res.autoCorrected).toBe(true);
+      expect(res.matchedPlayer?.canonicalName).toBe(expected);
+    }
+
+    // Strict anti-cheat check: unrelated surname or garbage must STILL be rejected!
+    const fake = evaluateNameChainSubmission({
+      rawAnswer: 'Rohit Kohli',
+      requiredLetter: 'R',
+      usedPlayerIds: new Set(),
+      playersByNormalizedKey: maps.byNormalized,
+      playersByCompactKey: maps.byCompact,
+      allCandidates: samplePlayers,
+      letterBuckets: maps.byLetterBuckets,
+      elapsedMs: 6000,
+      currentStreak: 0,
+      settings: { ...DEFAULT_NAME_CHAIN_SETTINGS, allowTypoTolerance: true },
+    });
+    expect(fake.accepted).toBe(false);
+    expect(fake.reason).toBe('INVALID_PLAYER');
+
+    // Duplicate detection STILL blocks typoed re-submission of an already-used player!
+    const dupTypo = evaluateNameChainSubmission({
+      rawAnswer: 'A.B. de Villierz',
+      requiredLetter: 'A',
+      usedPlayerIds: new Set(['p2']),
+      playersByNormalizedKey: maps.byNormalized,
+      playersByCompactKey: maps.byCompact,
+      allCandidates: samplePlayers,
+      letterBuckets: maps.byLetterBuckets,
+      elapsedMs: 6000,
+      currentStreak: 0,
+      settings: { ...DEFAULT_NAME_CHAIN_SETTINGS, allowTypoTolerance: true },
+    });
+    expect(dupTypo.accepted).toBe(false);
+    expect(dupTypo.reason).toBe('DUPLICATE_PLAYER');
+  });
+
+  it('rejects typos strictly when allowTypoTolerance is disabled', () => {
     const res = evaluateNameChainSubmission({
       rawAnswer: 'AB de Villierz',
       requiredLetter: 'A',
@@ -111,9 +174,10 @@ describe('Cricket Name Chain normalization & validation', () => {
       playersByNormalizedKey: maps.byNormalized,
       playersByCompactKey: maps.byCompact,
       allCandidates: samplePlayers,
+      letterBuckets: maps.byLetterBuckets,
       elapsedMs: 6000,
       currentStreak: 1,
-      settings: DEFAULT_NAME_CHAIN_SETTINGS,
+      settings: { ...DEFAULT_NAME_CHAIN_SETTINGS, allowTypoTolerance: false },
     });
     expect(res.accepted).toBe(false);
     expect(res.reason).toBe('INVALID_PLAYER');

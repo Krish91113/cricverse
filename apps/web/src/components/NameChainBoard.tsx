@@ -286,6 +286,11 @@ export function NameChainBoard({ snapshot, currentUserId, connected }: NameChain
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF5A5F]" />
               )}
               <div>
+                {snapshot.lastFeedback.autoCorrected && snapshot.lastFeedback.accepted && (
+                  <span className="mb-1 inline-block border border-cv-gold bg-cv-gold/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-cv-gold">
+                    SPELLING AUTO-CORRECTED
+                  </span>
+                )}
                 <p className="font-medium">
                   {snapshot.lastFeedback.message}{' '}
                   <span
@@ -352,6 +357,9 @@ export function NameChainBoard({ snapshot, currentUserId, connected }: NameChain
               </p>
               <p>INVALID / DUP ....... {snapshot.settings.scoring.invalidAnswer}</p>
               <p>TIMEOUT ............. {snapshot.settings.scoring.timeout}</p>
+              <p>
+                TYPO TOLERANCE ...... {snapshot.settings.allowTypoTolerance ? 'ON' : 'STRICT'}
+              </p>
             </div>
           )}
         </aside>

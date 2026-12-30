@@ -282,6 +282,7 @@ export default function AdminPage() {
                     <option value="OVERSEAS_PICKS">Overseas Picks</option>
                     <option value="UNCAPPED_PLAYERS">Uncapped Players</option>
                     <option value="LEGENDS">Legends</option>
+                    <option value="NAME_CHAIN_POOL">Name Chain World Pool</option>
                   </select>
                   <input type="number" min={40} max={99} value={newRating} onChange={(e) => setNewRating(Number(e.target.value))} placeholder="Rating" className="cv-input" />
                   <input type="number" min={10} value={newBasePrice} onChange={(e) => setNewBasePrice(Number(e.target.value))} placeholder="Base Price (L)" className="cv-input" />

@@ -37,6 +37,7 @@ export interface NameChainHistoryEntry {
   pointsDelta: number;
   fastBonus: boolean;
   streakBonus: boolean;
+  autoCorrected?: boolean;
   submittedAt: string;
   elapsedMs: number;
 }
@@ -48,6 +49,7 @@ export interface NameChainFeedback {
   accepted: boolean;
   submittedText: string;
   canonicalName?: string;
+  autoCorrected?: boolean;
   reason?: NameChainFailureReason;
   message: string;
   pointsDelta: number;

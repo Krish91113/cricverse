@@ -107,6 +107,7 @@ export class AdminService {
     await this.audit(actorUserId, 'PLAYER_CREATED', 'CricketPlayer', created.id, {
       canonicalName: created.canonicalName,
     });
+    this.cricketData.invalidateCache();
 
     const refreshed = await this.prisma.cricketPlayer.findUnique({
       where: { id: created.id },
@@ -147,6 +148,7 @@ export class AdminService {
     });
 
     await this.audit(actorUserId, 'PLAYER_UPDATED', 'CricketPlayer', playerId, input);
+    this.cricketData.invalidateCache();
     return this.cricketData.mapDto(updated);
   }
 
@@ -177,6 +179,7 @@ export class AdminService {
       throw new ConflictException({ code: 'ALIAS_EXISTS', message: 'Alias already exists.' });
     }
     await this.audit(actorUserId, 'ALIAS_ADDED', 'CricketPlayer', playerId, { alias });
+    this.cricketData.invalidateCache();
     const refreshed = await this.prisma.cricketPlayer.findUnique({
       where: { id: playerId },
       include: { aliases: true },
@@ -257,6 +260,7 @@ export class AdminService {
       imported,
       skipped,
     });
+    this.cricketData.invalidateCache();
     return { imported, skipped };
   }
 

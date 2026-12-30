@@ -367,6 +367,7 @@ export default function WaitingRoomPage() {
                   <div className="flex justify-between"><dt className="text-cv-dim">LIVES</dt><dd>{ncSettings.mode === 'POINTS' ? 'UNLIMITED' : ncSettings.startingLives}</dd></div>
                   <div className="flex justify-between"><dt className="text-cv-dim">MAX ROUNDS</dt><dd>{ncSettings.maxRounds}</dd></div>
                   <div className="flex justify-between"><dt className="text-cv-dim">INVALID</dt><dd>{ncSettings.invalidAnswerBehavior}</dd></div>
+                  <div className="flex justify-between"><dt className="text-cv-dim">TYPO MATCH</dt><dd className={ncSettings.allowTypoTolerance ? 'text-cv-lime' : 'text-cv-muted'}>{ncSettings.allowTypoTolerance ? 'ON' : 'STRICT'}</dd></div>
                 </dl>
               )}
               {aucSettings && (

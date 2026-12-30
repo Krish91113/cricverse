@@ -9,7 +9,8 @@ export type AuctionSetKey =
   | 'OVERSEAS_PICKS'
   | 'UNCAPPED_PLAYERS'
   | 'LEGENDS'
-  | 'ACCELERATED';
+  | 'ACCELERATED'
+  | 'NAME_CHAIN_POOL';
 
 export interface CricketPlayerAliasDto {
   id: string;

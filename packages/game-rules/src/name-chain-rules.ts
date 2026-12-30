@@ -10,6 +10,7 @@ import {
   extractStartingLetter,
   findFuzzySuggestions,
   normalizePlayerName,
+  scoreTypoMatch,
   SuggestionCandidate,
 } from './name-normalization';
 
@@ -37,6 +38,7 @@ export const DEFAULT_NAME_CHAIN_SETTINGS: NameChainSettings = {
   maxRounds: 10,
   startingPlayerMode: 'RANDOM',
   invalidAnswerBehavior: 'LOSE_TURN',
+  allowTypoTolerance: true,
   scoring: { ...DEFAULT_NAME_CHAIN_SCORING },
 };
 
@@ -93,6 +95,7 @@ export function mergeNameChainSettings(
       overrides?.startingPlayerMode === 'HOST' ? 'HOST' : 'RANDOM',
     invalidAnswerBehavior:
       overrides?.invalidAnswerBehavior === 'KEEP_TURN' ? 'KEEP_TURN' : 'LOSE_TURN',
+    allowTypoTolerance: overrides?.allowTypoTolerance ?? true,
     scoring,
   };
 }
@@ -102,6 +105,20 @@ export interface LookupCricketPlayer extends SuggestionCandidate {
   endingLetter: string;
 }
 
+export interface PrecomputedSearchEntry {
+  player: LookupCricketPlayer;
+  norm: string;
+  compact: string;
+  isCanonical: boolean;
+}
+
+export interface NameChainLookupIndex {
+  byNormalized: Map<string, LookupCricketPlayer>;
+  byCompact: Map<string, LookupCricketPlayer>;
+  byLetterBuckets: Map<string, PrecomputedSearchEntry[]>;
+  allEntries: PrecomputedSearchEntry[];
+}
+
 export interface NameChainValidationInput {
   rawAnswer: string;
   requiredLetter: string | null;
@@ -109,6 +126,7 @@ export interface NameChainValidationInput {
   playersByNormalizedKey: Map<string, LookupCricketPlayer>;
   playersByCompactKey: Map<string, LookupCricketPlayer>;
   allCandidates: SuggestionCandidate[];
+  letterBuckets?: Map<string, PrecomputedSearchEntry[]>;
   elapsedMs: number;
   currentStreak: number;
   settings: NameChainSettings;
@@ -116,6 +134,7 @@ export interface NameChainValidationInput {
 
 export interface NameChainValidationOutcome {
   accepted: boolean;
+  autoCorrected: boolean;
   reason?: NameChainFailureReason;
   message: string;
   matchedPlayer?: LookupCricketPlayer;
@@ -129,6 +148,65 @@ export interface NameChainValidationOutcome {
   suggestions: string[];
 }
 
+function findBestTypoCandidate(
+  inputNorm: string,
+  inputCompact: string,
+  requiredLetter: string | null,
+  letterBuckets?: Map<string, PrecomputedSearchEntry[]>,
+  fallbackCandidates?: SuggestionCandidate[],
+): LookupCricketPlayer | null {
+  const req = requiredLetter?.toUpperCase() || null;
+  const searchPool: PrecomputedSearchEntry[] = [];
+
+  if (letterBuckets) {
+    if (req) {
+      const primary = letterBuckets.get(req);
+      if (primary) searchPool.push(...primary);
+    } else {
+      // Opening turn: check bucket matching user's first typed letter first
+      const firstLetter = inputCompact[0]?.toUpperCase();
+      if (firstLetter) {
+        const primary = letterBuckets.get(firstLetter);
+        if (primary) searchPool.push(...primary);
+      }
+    }
+  } else if (fallbackCandidates) {
+    for (const p of fallbackCandidates) {
+      if (req && p.startingLetter !== req) continue;
+      searchPool.push({
+        player: p as LookupCricketPlayer,
+        norm: p.normalizedName,
+        compact: p.normalizedName.replace(/\s+/g, ''),
+        isCanonical: true,
+      });
+    }
+  }
+
+  let best: { player: LookupCricketPlayer; similarity: number; distance: number; isCanonical: boolean } | null = null;
+
+  for (let i = 0; i < searchPool.length; i += 1) {
+    const entry = searchPool[i];
+    const res = scoreTypoMatch(inputNorm, inputCompact, entry.norm, entry.compact);
+    if (!res.matched) continue;
+
+    if (
+      !best ||
+      res.distance < best.distance ||
+      (res.distance === best.distance && res.similarity > best.similarity) ||
+      (res.distance === best.distance && res.similarity === best.similarity && entry.isCanonical && !best.isCanonical)
+    ) {
+      best = {
+        player: entry.player,
+        similarity: res.similarity,
+        distance: res.distance,
+        isCanonical: entry.isCanonical,
+      };
+    }
+  }
+
+  return best ? best.player : null;
+}
+
 export function evaluateNameChainSubmission(
   input: NameChainValidationInput,
 ): NameChainValidationOutcome {
@@ -138,6 +216,7 @@ export function evaluateNameChainSubmission(
   if (!normalized) {
     return {
       accepted: false,
+      autoCorrected: false,
       reason: 'EMPTY_SUBMISSION',
       message: 'Please enter a cricketer name before submitting.',
       pointsDelta: 0,
@@ -152,19 +231,44 @@ export function evaluateNameChainSubmission(
   }
 
   const compact = compactPlayerKey(trimmed);
-  const matched =
+  let matched: LookupCricketPlayer | undefined =
     input.playersByNormalizedKey.get(normalized) ??
     input.playersByCompactKey.get(compact);
+  let autoCorrected = false;
+
+  // Graceful spelling-mistake recovery when enabled (default: ON).
+  // Strictly enforces anti-cheat token/surname guards and still validates
+  // required starting letter and duplicate canonical ID afterward!
+  if (!matched && input.settings.allowTypoTolerance) {
+    const close = findBestTypoCandidate(
+      normalized,
+      compact,
+      input.requiredLetter,
+      input.letterBuckets,
+      input.allCandidates,
+    );
+    if (close) {
+      matched = close;
+      autoCorrected = true;
+    }
+  }
 
   if (!matched) {
+    const suggestionPool = input.letterBuckets && input.requiredLetter
+      ? (input.letterBuckets.get(input.requiredLetter.toUpperCase()) ?? [])
+          .filter((e) => e.isCanonical)
+          .map((e) => e.player)
+      : input.allCandidates;
+
     const suggestions = findFuzzySuggestions(
       trimmed,
-      input.allCandidates,
+      suggestionPool,
       input.requiredLetter,
       input.usedPlayerIds,
     );
     return {
       accepted: false,
+      autoCorrected: false,
       reason: 'INVALID_PLAYER',
       message: `"${trimmed}" was not found in the approved cricketer database.`,
       pointsDelta: input.settings.scoring.invalidAnswer,
@@ -182,8 +286,14 @@ export function evaluateNameChainSubmission(
   const canonicalEnd = matched.endingLetter || extractEndingLetter(matched.canonicalName);
 
   if (input.requiredLetter && canonicalStart !== input.requiredLetter.toUpperCase()) {
+    const suggestionPool = input.letterBuckets
+      ? (input.letterBuckets.get(input.requiredLetter.toUpperCase()) ?? [])
+          .filter((e) => e.isCanonical)
+          .map((e) => e.player)
+      : input.allCandidates;
     return {
       accepted: false,
+      autoCorrected,
       reason: 'WRONG_LETTER',
       message: `${matched.canonicalName} starts with "${canonicalStart}", not "${input.requiredLetter.toUpperCase()}".`,
       matchedPlayer: matched,
@@ -196,7 +306,7 @@ export function evaluateNameChainSubmission(
       lifePenalty: input.settings.mode === 'POINTS' ? 0 : 1,
       suggestions: findFuzzySuggestions(
         trimmed,
-        input.allCandidates,
+        suggestionPool,
         input.requiredLetter,
         input.usedPlayerIds,
       ),
@@ -206,6 +316,7 @@ export function evaluateNameChainSubmission(
   if (input.usedPlayerIds.has(matched.id)) {
     return {
       accepted: false,
+      autoCorrected,
       reason: 'DUPLICATE_PLAYER',
       message: `${matched.canonicalName} has already been used in this match.`,
       matchedPlayer: matched,
@@ -230,7 +341,10 @@ export function evaluateNameChainSubmission(
 
   return {
     accepted: true,
-    message: `${matched.canonicalName} accepted! Next letter: ${canonicalEnd}.`,
+    autoCorrected,
+    message: autoCorrected
+      ? `Accepted as ${matched.canonicalName} (matched "${trimmed}")! Next letter: ${canonicalEnd}.`
+      : `${matched.canonicalName} accepted! Next letter: ${canonicalEnd}.`,
     matchedPlayer: matched,
     pointsDelta,
     fastBonus,
@@ -243,12 +357,21 @@ export function evaluateNameChainSubmission(
   };
 }
 
-export function buildPlayerLookupMaps(players: LookupCricketPlayer[]): {
-  byNormalized: Map<string, LookupCricketPlayer>;
-  byCompact: Map<string, LookupCricketPlayer>;
-} {
+export function buildPlayerLookupMaps(players: LookupCricketPlayer[]): NameChainLookupIndex {
   const byNormalized = new Map<string, LookupCricketPlayer>();
   const byCompact = new Map<string, LookupCricketPlayer>();
+  const byLetterBuckets = new Map<string, PrecomputedSearchEntry[]>();
+  const allEntries: PrecomputedSearchEntry[] = [];
+
+  const pushBucket = (letter: string, entry: PrecomputedSearchEntry) => {
+    if (!letter) return;
+    let list = byLetterBuckets.get(letter);
+    if (!list) {
+      list = [];
+      byLetterBuckets.set(letter, list);
+    }
+    list.push(entry);
+  };
 
   for (const player of players) {
     const canonNorm = normalizePlayerName(player.canonicalName);
@@ -260,24 +383,42 @@ export function buildPlayerLookupMaps(players: LookupCricketPlayer[]): {
       byCompact.set(canonCompact, player);
     }
 
+    const canonEntry: PrecomputedSearchEntry = {
+      player,
+      norm: canonNorm,
+      compact: canonCompact,
+      isCanonical: true,
+    };
+    const startLetter = player.startingLetter || extractStartingLetter(player.canonicalName);
+    pushBucket(startLetter, canonEntry);
+    allEntries.push(canonEntry);
+
     for (const alias of player.aliases) {
       const aliasNorm = normalizePlayerName(alias);
       const aliasCompact = compactPlayerKey(alias);
-      if (aliasNorm && !byNormalized.has(aliasNorm)) {
+      if (!aliasNorm) continue;
+      if (!byNormalized.has(aliasNorm)) {
         byNormalized.set(aliasNorm, player);
       }
       if (aliasCompact && !byCompact.has(aliasCompact)) {
         byCompact.set(aliasCompact, player);
       }
+      const aliasEntry: PrecomputedSearchEntry = {
+        player,
+        norm: aliasNorm,
+        compact: aliasCompact,
+        isCanonical: false,
+      };
+      // Index alias under the player's canonical starting letter so typo lookup
+      // only searches players legally eligible for the turn!
+      pushBucket(startLetter, aliasEntry);
+      allEntries.push(aliasEntry);
     }
   }
 
-  return { byNormalized, byCompact };
+  return { byNormalized, byCompact, byLetterBuckets, allEntries };
 }
 
-/**
- * Finds the next active (non-eliminated) player in round-robin seat order.
- */
 export function findNextActivePlayerIndex(
   players: Pick<NameChainPlayerState, 'eliminated'>[],
   currentIndex: number,

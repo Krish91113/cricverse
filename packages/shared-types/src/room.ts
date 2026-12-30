@@ -56,6 +56,7 @@ export interface NameChainSettings {
   maxRounds: number;
   startingPlayerMode: 'RANDOM' | 'HOST';
   invalidAnswerBehavior: 'LOSE_TURN' | 'KEEP_TURN';
+  allowTypoTolerance: boolean;
   scoring: NameChainScoringRules;
 }
 
