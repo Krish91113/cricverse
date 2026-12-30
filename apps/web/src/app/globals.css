@@ -4,15 +4,15 @@
 
 :root {
   --cv-bg: #080a08;
-  --cv-surface: #101310;
-  --cv-card: #171b16;
-  --cv-elevated: #20251e;
+  --cv-surface: #121510;
+  --cv-card: #191d17;
+  --cv-elevated: #22271f;
   --cv-lime: #c8ff45;
   --cv-lime-2: #91c92e;
-  --cv-ink: #f1f0e8;
-  --cv-dim: #9a9e94;
+  --cv-ink: #f3f3ed;
+  --cv-dim: #999e94;
   --cv-muted: #666b62;
-  --cv-border: #343a30;
+  --cv-border: #30362b;
   --cv-gold: #ffb547;
   --cv-blue: #6b8cff;
 }

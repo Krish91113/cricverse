@@ -294,44 +294,42 @@ export function AppShell({
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-16 border-t border-cv-border bg-cv-surface">
+      <footer className="mt-14 border-t border-cv-border bg-cv-surface">
         <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10">
           <div className="space-y-3">
             <CricVerseWordmark />
             <p className="max-w-xs text-xs leading-relaxed text-cv-dim">
-              An experimental multiplayer cricket universe. Server-authoritative rooms, virtual
-              currency auctions, zero real-money wagering.
+              Multiplayer cricket gaming made for fans. Real-time rooms, virtual auctions, and
+              competitive leaderboards — zero real-money wagering.
             </p>
           </div>
           <div>
-            <p className="cv-label mb-3 text-cv-ink">Arena</p>
+            <p className="cv-label mb-3 text-cv-ink">Play</p>
             <ul className="space-y-2 text-xs text-cv-dim">
               <li><Link href="/games" className="hover:text-cv-lime">Explore Games</Link></li>
-              <li><Link href="/lobby" className="hover:text-cv-lime">Live Lobby</Link></li>
-              <li><Link href="/rooms/create" className="hover:text-cv-lime">Create Private Room</Link></li>
-              <li><Link href="/rooms/join" className="hover:text-cv-lime">Join with Code</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="cv-label mb-3 text-cv-ink">Compete</p>
-            <ul className="space-y-2 text-xs text-cv-dim">
               <li><Link href="/leaderboard" className="hover:text-cv-lime">Leaderboard</Link></li>
               <li><Link href="/tournaments" className="hover:text-cv-lime">Tournaments</Link></li>
-              <li><Link href="/community" className="hover:text-cv-lime">Community</Link></li>
-              <li><Link href="/profile" className="hover:text-cv-lime">Player Profile</Link></li>
+              <li><Link href="/lobby" className="hover:text-cv-lime">Live Lobby</Link></li>
             </ul>
           </div>
           <div>
-            <p className="cv-label mb-3 text-cv-ink">System</p>
-            <p className="font-mono text-[11px] leading-relaxed text-cv-muted">
-              BUILD / V1.0-NEO<br />
-              ENGINE / SOCKET.IO + NESTJS<br />
-              FRANCHISES / 10 FAN-TRIBUTE IPL CRESTS
-            </p>
+            <p className="cv-label mb-3 text-cv-ink">Company</p>
+            <ul className="space-y-2 text-xs text-cv-dim">
+              <li><Link href="/about" className="hover:text-cv-lime">About</Link></li>
+              <li><Link href="/contact" className="hover:text-cv-lime">Contact</Link></li>
+              <li><Link href="/community" className="hover:text-cv-lime">Community</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="cv-label mb-3 text-cv-ink">Legal</p>
+            <ul className="space-y-2 text-xs text-cv-dim">
+              <li><Link href="/privacy" className="hover:text-cv-lime">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-cv-lime">Terms of Service</Link></li>
+            </ul>
           </div>
         </div>
         <div className="border-t border-cv-border/60 py-4 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-cv-muted">
-          © 2026 CRICVERSE — CRICKET. REIMAGINED.
+          © 2026 CRICVERSE — CRICKET IS BETTER TOGETHER.
         </div>
       </footer>
 

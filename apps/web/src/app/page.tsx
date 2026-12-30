@@ -7,13 +7,12 @@ import type { LeaderboardEntry } from '@cricverse/shared-types';
 import {
   ArrowRight,
   ArrowUpRight,
+  Calendar,
   Crown,
-  Gavel,
-  Link2,
   Shield,
   Swords,
   Trophy,
-  Zap,
+  Users,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { AvatarBadge } from '@/components/AvatarBadge';
@@ -21,14 +20,15 @@ import { Reveal } from '@/components/ui/Reveal';
 import { TiltCard } from '@/components/ui/TiltCard';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { cn } from '@/lib/cn';
 
 const HeroCricketScene = dynamic(
   () => import('@/components/three/HeroCricketScene').then((m) => m.HeroCricketScene),
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[340px] w-full items-center justify-center border border-cv-border/40 bg-cv-surface/40 sm:h-[430px] lg:h-[490px]">
-        <span className="cv-label animate-pulse text-cv-lime">INITIALIZING 3D ARENA...</span>
+      <div className="flex h-[320px] w-full items-center justify-center sm:h-[400px] lg:h-[450px]">
+        <span className="cv-label animate-pulse text-cv-lime">LOADING 3D BALL...</span>
       </div>
     ),
   },
@@ -43,15 +43,142 @@ interface LiveStats {
   aliases: number;
 }
 
-const MARQUEE_ITEMS = [
-  'PLAY DIFFERENT',
-  'CRICKET NAME CHAIN',
-  'IPL AUCTION ARENA',
-  'SERVER-AUTHORITATIVE',
-  '₹130 CR VIRTUAL PURSE',
-  'BUILD YOUR LEGACY',
-  '10 IPL FRANCHISES',
-  'ZERO PAY-TO-WIN',
+interface HomeGameCard {
+  id: string;
+  num: string;
+  title: string;
+  description: string;
+  category: string;
+  multiplayer: string;
+  status: 'LIVE' | 'COMING_SOON';
+  accent: 'lime' | 'gold' | 'blue';
+  image: string;
+  imageAlt: string;
+  href: string;
+  ctaLabel: string;
+  spanClass: string;
+  imgHeightClass: string;
+}
+
+const HOME_GAMES: HomeGameCard[] = [
+  {
+    id: 'name-chain',
+    num: '01',
+    title: 'CRICKET NAME CHAIN',
+    description:
+      'Every name counts. Every letter matters. Challenge your friends in the ultimate cricket knowledge chain.',
+    category: 'WORD CHAIN',
+    multiplayer: '2–10P MULTIPLAYER',
+    status: 'LIVE',
+    accent: 'lime',
+    image: '/images/games/name-chain.jpg',
+    imageAlt: 'Crimson cricket ball linked to glowing dark glass chain tiles',
+    href: '/rooms/create?game=name-chain',
+    ctaLabel: 'PLAY NOW',
+    spanClass: 'lg:col-span-7',
+    imgHeightClass: 'h-56 sm:h-64 lg:h-72',
+  },
+  {
+    id: 'auction',
+    num: '02',
+    title: 'IPL AUCTION ARENA',
+    description: 'Build your dream squad, manage your purse and outbid your rivals.',
+    category: 'LIVE STRATEGY',
+    multiplayer: '2–10P MULTIPLAYER',
+    status: 'LIVE',
+    accent: 'gold',
+    image: '/images/games/auction.jpg',
+    imageAlt: 'Matte-black and brushed gold auction gavel with floating player card silhouettes',
+    href: '/rooms/create?game=auction',
+    ctaLabel: 'PLAY NOW',
+    spanClass: 'lg:col-span-5',
+    imgHeightClass: 'h-56 sm:h-64 lg:h-72',
+  },
+  {
+    id: 'quiz',
+    num: '03',
+    title: 'CRICKET QUIZ',
+    description: 'Think you know cricket? Put your knowledge to the test.',
+    category: 'TRIVIA',
+    multiplayer: 'MULTIPLAYER',
+    status: 'COMING_SOON',
+    accent: 'blue',
+    image: '/images/games/quiz.jpg',
+    imageAlt: 'Obsidian cricket stumps illuminated under electric blue and acid lime lighting',
+    href: '/games',
+    ctaLabel: 'VIEW FORMAT',
+    spanClass: 'lg:col-span-5',
+    imgHeightClass: 'h-52 sm:h-56',
+  },
+  {
+    id: 'guess',
+    num: '04',
+    title: 'GUESS THE CRICKETER',
+    description: "Follow the clues and figure out which cricket star we're talking about.",
+    category: 'DEDUCTION',
+    multiplayer: 'MULTIPLAYER',
+    status: 'COMING_SOON',
+    accent: 'lime',
+    image: '/images/games/guess-cricketer.jpg',
+    imageAlt: 'Backlit silhouette of a cricket batter emerging from dark stadium mist',
+    href: '/games',
+    ctaLabel: 'VIEW FORMAT',
+    spanClass: 'lg:col-span-7',
+    imgHeightClass: 'h-52 sm:h-56',
+  },
+  {
+    id: 'wordle',
+    num: '05',
+    title: 'CRICKET WORDLE',
+    description: 'Crack the cricket-inspired word challenge.',
+    category: 'DAILY PUZZLE',
+    multiplayer: 'SOLO / DAILY',
+    status: 'COMING_SOON',
+    accent: 'lime',
+    image: '/images/games/wordle.jpg',
+    imageAlt: 'Isometric grid of dark beveled tiles glowing in electric lime and gold',
+    href: '/games',
+    ctaLabel: 'VIEW FORMAT',
+    spanClass: 'lg:col-span-5',
+    imgHeightClass: 'h-52 sm:h-56',
+  },
+  {
+    id: 'playing-xi',
+    num: '06',
+    title: 'BUILD YOUR PLAYING XI',
+    description: 'Pick your perfect eleven and show everyone your cricket strategy.',
+    category: 'SQUAD DRAFT',
+    multiplayer: 'MULTIPLAYER DRAFT',
+    status: 'COMING_SOON',
+    accent: 'gold',
+    image: '/images/games/playing-xi.jpg',
+    imageAlt: 'Top-down tactical dark stadium oval with glowing fielding formation markers',
+    href: '/games',
+    ctaLabel: 'VIEW FORMAT',
+    spanClass: 'lg:col-span-7',
+    imgHeightClass: 'h-52 sm:h-56',
+  },
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    title: 'CREATE OR JOIN',
+    desc: 'Create a private room or join your friends with a room code.',
+    icon: Shield,
+  },
+  {
+    step: '02',
+    title: 'PLAY YOUR GAME',
+    desc: 'Choose your challenge and put your cricket knowledge or strategy to the test.',
+    icon: Swords,
+  },
+  {
+    step: '03',
+    title: 'CLIMB THE RANKS',
+    desc: 'Earn points, collect achievements and compete for the top spot.',
+    icon: Trophy,
+  },
 ];
 
 export default function LandingPage() {
@@ -70,7 +197,7 @@ export default function LandingPage() {
 
   return (
     <AppShell fullBleed>
-      {/* ==================== HERO ==================== */}
+      {/* ==================== 1. HERO ==================== */}
       <section className="relative overflow-hidden border-b border-cv-border bg-cv-bg">
         <div
           aria-hidden="true"
@@ -78,514 +205,530 @@ export default function LandingPage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-[8%] top-[10%] h-[420px] w-[420px] rounded-full bg-cv-lime/10 blur-[120px]"
+          className="pointer-events-none absolute right-[6%] top-[6%] h-[420px] w-[420px] rounded-full bg-cv-lime/10 blur-[130px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-[12%] h-[280px] w-[280px] rounded-full bg-cv-gold/8 blur-[110px]"
+          className="pointer-events-none absolute bottom-0 left-[10%] h-[260px] w-[260px] rounded-full bg-cv-gold/8 blur-[110px]"
         />
 
-        <div className="relative mx-auto grid max-w-[1440px] items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-20">
-          {/* Left Editorial Headline */}
-          <div className="space-y-7 lg:col-span-7">
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-16">
+          {/* Left Editorial Copy */}
+          <div className="space-y-6 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 border border-cv-lime/50 bg-cv-lime/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-cv-lime">
                 <span className="h-1.5 w-1.5 animate-cv-pulse rounded-full bg-cv-lime" />
-                MULTIPLAYER CRICKET UNIVERSE
+                MULTIPLAYER CRICKET NETWORK
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-cv-muted">
-                28.6139° N / 77.2090° E
+              <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-cv-muted sm:inline">
+                SEASON 01 // LIVE
               </span>
             </div>
 
-            <h1 className="font-display text-[clamp(2.9rem,8vw,6.4rem)] uppercase leading-[0.9] tracking-[-0.03em] text-cv-ink">
-              CRICKET.
+            <h1 className="font-display text-[clamp(2.55rem,6.8vw,5.6rem)] uppercase leading-[0.92] tracking-[-0.03em] text-cv-ink">
+              CRICKET IS
               <br />
-              BUT MAKE IT
+              BETTER WHEN
               <br />
-              <span className="text-cv-lime">A GAME.</span>
+              YOU PLAY
+              <br />
+              <span className="text-cv-lime">TOGETHER.</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-cv-dim sm:text-lg">
-              Challenge your friends. Build your dream squad. Win the ultimate cricket showdown —
-              powered by live server-authoritative rooms, real-time auctions, and competitive
-              leaderboards.
+              Challenge your friends, test your cricket knowledge, build your dream squad and
+              compete in games made for cricket fans.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={user ? '/dashboard' : '/auth?mode=register'}
-                className="cv-btn-primary px-7 py-3.5 text-xs"
-              >
-                {user ? 'ENTER THE ARENA' : 'ENTER THE ARENA'}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/games" className="cv-btn-secondary px-7 py-3.5 text-xs">
-                EXPLORE GAMES
-              </Link>
-            </div>
-
-            <div className="grid max-w-xl grid-cols-3 border-t border-cv-border pt-5">
-              <div>
-                <p className="font-mono text-lg font-bold text-cv-ink sm:text-xl">
-                  {stats ? `${stats.cricketPlayers}+` : '169+'}
-                </p>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-cv-muted">
-                  Cricketers
-                </p>
-              </div>
-              <div className="border-l border-cv-border pl-4">
-                <p className="font-mono text-lg font-bold text-cv-lime sm:text-xl">
-                  {stats ? stats.aliases : '214'}
-                </p>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-cv-muted">
-                  Aliases Indexed
-                </p>
-              </div>
-              <div className="border-l border-cv-border pl-4">
-                <p className="font-mono text-lg font-bold text-cv-gold sm:text-xl">10</p>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-cv-muted">
-                  Franchises
-                </p>
-              </div>
+              <a href="#games" className="cv-btn-primary px-7 py-3.5 text-xs">
+                FIND A GAME <ArrowRight className="h-4 w-4" />
+              </a>
+              <a href="#how-it-works" className="cv-btn-secondary px-7 py-3.5 text-xs">
+                SEE HOW IT WORKS
+              </a>
             </div>
           </div>
 
-          {/* Right 3D Centerpiece */}
+          {/* Right 3D Crimson Cricket Ball Showcase */}
           <div className="relative lg:col-span-5">
-            <div className="relative border border-cv-border bg-cv-surface/40 p-2">
-              {/* Editorial corner ticks */}
+            <div className="relative border border-cv-border bg-cv-surface/50 p-2">
               <span className="pointer-events-none absolute -left-[1px] -top-[1px] h-4 w-4 border-l-2 border-t-2 border-cv-lime" />
               <span className="pointer-events-none absolute -right-[1px] -top-[1px] h-4 w-4 border-r-2 border-t-2 border-cv-lime" />
               <span className="pointer-events-none absolute -bottom-[1px] -left-[1px] h-4 w-4 border-b-2 border-l-2 border-cv-gold" />
               <span className="pointer-events-none absolute -bottom-[1px] -right-[1px] h-4 w-4 border-b-2 border-r-2 border-cv-gold" />
 
               <div className="flex items-center justify-between border-b border-cv-border/70 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-cv-dim">
-                <span>OBJ / CV-BALL_01</span>
+                <span>MATCH BALL // LEATHER</span>
                 <span className="text-cv-lime">INTERACTIVE 3D</span>
               </div>
 
-              <HeroCricketScene />
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(200,255,69,0.08),transparent_62%)]"
+                />
+                <HeroCricketScene />
+              </div>
 
               <div className="flex items-center justify-between border-t border-cv-border/70 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-cv-muted">
-                <span>MOVE CURSOR TO ROTATE</span>
-                <span>SEASON 01</span>
+                <span>MOVE TO ROTATE</span>
+                <span>{stats ? `${stats.cricketPlayers.toLocaleString()} PLAYERS INDEXED` : '10 IPL FRANCHISES'}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ==================== A. LIVE ACTIVITY STRIP ==================== */}
-      <section className="border-b border-cv-border bg-cv-surface">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-2 divide-y divide-cv-border sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          {[
-            {
-              label: 'REGISTERED PLAYERS',
-              value: stats ? String(stats.registeredPlayers) : '—',
-              accent: 'text-cv-ink',
-            },
-            {
-              label: 'OPEN LOBBY ROOMS',
-              value: stats ? String(stats.openRooms) : '—',
-              accent: 'text-cv-lime',
-            },
-            {
-              label: 'ACTIVE MATCHES',
-              value: stats ? String(stats.activeMatches) : '—',
-              accent: 'text-cv-gold',
-            },
-            {
-              label: 'COMPLETED MATCHES',
-              value: stats ? String(stats.completedMatches) : '—',
-              accent: 'text-cv-blue',
-            },
-          ].map((item) => (
-            <div key={item.label} className="px-5 py-5 lg:px-8">
-              <p className="cv-label">{item.label}</p>
-              <p className={`mt-1 font-display text-3xl tracking-tight ${item.accent}`}>
-                {item.value}
+      {/* ==================== 2. GAME DISCOVERY ==================== */}
+      <section id="games" className="mx-auto max-w-[1440px] scroll-mt-16 px-4 py-14 sm:px-6 lg:px-10 lg:py-16">
+        <Reveal>
+          <div className="mb-8 flex flex-col gap-4 border-b border-cv-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="cv-label text-cv-lime">[ GAME DISCOVERY ]</p>
+              <h2 className="mt-2 font-display text-3xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
+                FIND YOUR KIND OF <span className="text-cv-lime">CRICKET.</span>
+              </h2>
+              <p className="mt-2 text-sm text-cv-dim sm:text-base">
+                Different games. Same passion for cricket.
               </p>
             </div>
-          ))}
-        </div>
+            <Link href="/games" className="cv-btn-secondary shrink-0">
+              FILTER ALL GAMES <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Reveal>
 
-        {/* Acid-Lime Editorial Ticker */}
-        <div className="overflow-hidden border-t border-cv-border bg-cv-lime py-2 text-[#080A08]">
-          <div className="cv-marquee-track font-mono text-[11px] font-bold uppercase tracking-[0.22em]">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-              <span key={idx} className="mx-6 inline-flex items-center gap-6">
-                <span>{item}</span>
-                <span>//</span>
-              </span>
+        {/* Asymmetric Editorial Grid — All 6 Games Immediately Visible */}
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12">
+          {HOME_GAMES.map((game, idx) => {
+            const isLive = game.status === 'LIVE';
+            const borderHover =
+              game.accent === 'gold'
+                ? 'hover:border-cv-gold'
+                : game.accent === 'blue'
+                  ? 'hover:border-cv-blue'
+                  : 'hover:border-cv-lime';
+            const statusClass = isLive
+              ? game.accent === 'gold'
+                ? 'border-cv-gold bg-cv-gold/15 text-cv-gold'
+                : 'border-cv-lime bg-cv-lime/15 text-cv-lime'
+              : 'border-cv-border bg-cv-bg/85 text-cv-dim';
+            const ctaClass = isLive
+              ? game.accent === 'gold'
+                ? 'cv-btn-gold'
+                : 'cv-btn-primary'
+              : 'cv-btn-secondary';
+
+            return (
+              <Reveal key={game.id} delay={idx * 0.04} className={game.spanClass}>
+                <TiltCard
+                  accent={game.accent}
+                  className={cn(
+                    'group flex h-full flex-col border border-cv-border bg-cv-card transition-colors',
+                    borderHover,
+                  )}
+                >
+                  {/* Distinct Art Visual */}
+                  <Link href={game.href} className={cn('relative block w-full overflow-hidden bg-cv-bg', game.imgHeightClass)}>
+                    <img
+                      src={game.image}
+                      alt={game.imageAlt}
+                      loading={idx < 2 ? 'eager' : 'lazy'}
+                      className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-cv-card via-cv-card/15 to-transparent"
+                    />
+                    <div className="absolute left-4 right-4 top-4 flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-sm',
+                          statusClass,
+                        )}
+                      >
+                        {isLive && (
+                          <span
+                            className={cn(
+                              'h-1.5 w-1.5 rounded-full',
+                              game.accent === 'gold' ? 'bg-cv-gold' : 'bg-cv-lime',
+                            )}
+                          />
+                        )}
+                        {isLive ? 'LIVE NOW' : 'COMING SOON'}
+                      </span>
+                      <span className="border border-cv-border/80 bg-cv-bg/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-cv-ink backdrop-blur-sm">
+                        /{game.num} · {game.category}
+                      </span>
+                    </div>
+                  </Link>
+
+                  {/* Card Content */}
+                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.15em] text-cv-muted">
+                        <Users className="h-3.5 w-3.5 text-cv-lime" />
+                        <span>{game.multiplayer}</span>
+                      </div>
+                      <h3 className="mt-2 font-display text-2xl uppercase leading-tight text-cv-ink sm:text-[1.7rem]">
+                        {game.title}
+                      </h3>
+                      <p className="mt-2 max-w-xl text-sm leading-relaxed text-cv-dim">
+                        {game.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between gap-4 border-t border-cv-border/80 pt-4">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-cv-muted">
+                        {isLive ? 'SERVER-AUTHORITATIVE' : 'IN DEVELOPMENT'}
+                      </span>
+                      <Link href={game.href} className={cn(ctaClass, 'px-5 py-2 text-[11px]')}>
+                        {game.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </TiltCard>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ==================== 3. LIVE COMMUNITY ==================== */}
+      <section className="border-y border-cv-border bg-cv-surface">
+        <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-2 cv-label text-cv-lime">
+                <span className="h-2 w-2 animate-cv-pulse rounded-full bg-cv-lime" />
+                LIVE COMMUNITY STATS
+              </p>
+              <h2 className="mt-2 font-display text-3xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
+                THE GAME IS BETTER <span className="text-cv-lime">TOGETHER.</span>
+              </h2>
+            </div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-cv-muted">
+              {stats
+                ? `PLAYER INDEX: ${stats.cricketPlayers.toLocaleString()} CRICKETERS · ${stats.aliases.toLocaleString()} ALIASES`
+                : 'SYNCING LIVE DATABASE...'}
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 border border-cv-border bg-cv-bg lg:grid-cols-4">
+            {[
+              {
+                label: 'REGISTERED PLAYERS',
+                value: stats ? stats.registeredPlayers.toLocaleString() : '—',
+                accent: 'text-cv-ink',
+              },
+              {
+                label: 'ACTIVE GAME ROOMS',
+                value: stats ? stats.openRooms.toLocaleString() : '—',
+                accent: 'text-cv-lime',
+              },
+              {
+                label: 'LIVE MATCHES',
+                value: stats ? stats.activeMatches.toLocaleString() : '—',
+                accent: 'text-cv-gold',
+              },
+              {
+                label: 'COMPLETED MATCHES',
+                value: stats ? stats.completedMatches.toLocaleString() : '—',
+                accent: 'text-cv-blue',
+              },
+            ].map((item, idx) => (
+              <div
+                key={item.label}
+                className={cn(
+                  'p-6 lg:p-7',
+                  idx % 2 === 1 && 'border-l border-cv-border',
+                  idx >= 2 && 'border-t border-cv-border lg:border-t-0',
+                  idx >= 1 && 'lg:border-l lg:border-cv-border',
+                )}
+              >
+                <p className="cv-label">{item.label}</p>
+                <p className={cn('mt-2 font-display text-4xl tracking-tight sm:text-5xl', item.accent)}>
+                  {item.value}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-cv-muted">
+            Live database counts pulled directly from the CricVerse API. Real-time online presence
+            counts will appear once socket telemetry is enabled.
+          </p>
+        </div>
+      </section>
+
+      {/* ==================== 4. HOW IT WORKS ==================== */}
+      <section
+        id="how-it-works"
+        className="mx-auto max-w-[1440px] scroll-mt-16 px-4 py-14 sm:px-6 lg:px-10"
+      >
+        <Reveal>
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="cv-label text-cv-lime">[ HOW IT WORKS ]</p>
+              <h2 className="mt-2 font-display text-3xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
+                GET IN. <span className="text-cv-lime">PLAY.</span> WIN.
+              </h2>
+            </div>
+            <Link href="/rooms/join" className="cv-btn-secondary shrink-0">
+              HAVE A ROOM CODE?
+            </Link>
+          </div>
+        </Reveal>
+
+        <div className="grid border border-cv-border bg-cv-card md:grid-cols-3 md:divide-x md:divide-cv-border">
+          {HOW_IT_WORKS.map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <Reveal key={item.step} delay={idx * 0.06}>
+                <div className="relative h-full border-b border-cv-border p-7 last:border-b-0 md:border-b-0">
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-5xl text-cv-lime/30">{item.step}</span>
+                    <span className="inline-flex h-10 w-10 items-center justify-center border border-cv-border bg-cv-surface text-cv-lime">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                  </div>
+                  <h3 className="mt-6 font-heading text-lg font-bold uppercase tracking-wide text-cv-ink">
+                    {item.step} — {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-cv-dim">{item.desc}</p>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ==================== 5. LEADERBOARD ==================== */}
+      <section className="border-y border-cv-border bg-cv-surface">
+        <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="cv-label text-cv-gold">[ LEADERBOARD ]</p>
+              <h2 className="mt-2 font-display text-3xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
+                WHO&apos;S ON <span className="text-cv-gold">TOP?</span>
+              </h2>
+            </div>
+            <Link
+              href="/leaderboard"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-cv-lime hover:underline"
+            >
+              VIEW FULL LEADERBOARD <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="border border-cv-border bg-cv-card">
+            {leaders.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+                <Trophy className="h-10 w-10 text-cv-gold/70" />
+                <p className="mt-3 font-display text-xl uppercase text-cv-ink">
+                  THE #1 SPOT IS WIDE OPEN
+                </p>
+                <p className="mt-1.5 max-w-md text-xs text-cv-dim">
+                  No completed matches yet. Finish a live game of Cricket Name Chain or IPL Auction
+                  Arena to claim the first verified rank on the board.
+                </p>
+                <Link href="/rooms/create" className="cv-btn-gold mt-5">
+                  START FIRST MATCH <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : (
+              <div className="divide-y divide-cv-border">
+                <div className="hidden grid-cols-12 px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cv-muted sm:grid">
+                  <span className="col-span-1">RANK</span>
+                  <span className="col-span-6">PLAYER</span>
+                  <span className="col-span-3 text-right">POINTS</span>
+                  <span className="col-span-2 text-right">WINS</span>
+                </div>
+                {leaders.map((row) => (
+                  <div
+                    key={row.userId}
+                    className={cn(
+                      'grid grid-cols-12 items-center gap-3 px-5 py-3.5 transition-colors hover:bg-cv-elevated/40',
+                      row.rank === 1 && 'bg-cv-gold/5',
+                    )}
+                  >
+                    <div className="col-span-2 sm:col-span-1">
+                      <span
+                        className={cn(
+                          'inline-flex h-8 w-8 items-center justify-center font-mono text-xs font-bold',
+                          row.rank === 1
+                            ? 'bg-cv-gold text-[#080A08]'
+                            : row.rank === 2
+                              ? 'bg-[#D2D4CC] text-[#080A08]'
+                              : row.rank === 3
+                                ? 'bg-[#CD7F32] text-[#080A08]'
+                                : 'border border-cv-border bg-cv-surface text-cv-dim',
+                        )}
+                      >
+                        {row.rank}
+                      </span>
+                    </div>
+                    <div className="col-span-6 flex min-w-0 items-center gap-3 sm:col-span-6">
+                      <AvatarBadge avatar={row.avatar} name={row.displayName} size="sm" />
+                      <span className="truncate font-heading text-sm font-bold uppercase text-cv-ink">
+                        {row.displayName}
+                      </span>
+                      {row.rank === 1 && <Crown className="h-4 w-4 shrink-0 text-cv-gold" />}
+                    </div>
+                    <div className="col-span-4 text-right font-mono text-xs sm:col-span-3">
+                      <span className="font-bold text-cv-lime">{row.totalPoints} PTS</span>
+                    </div>
+                    <div className="hidden text-right font-mono text-xs text-cv-ink sm:col-span-2 sm:block">
+                      {row.wins}W
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ==================== 6. TOURNAMENTS ==================== */}
+      <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10">
+        <Reveal>
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="cv-label text-cv-gold">[ TOURNAMENTS // ROADMAP ]</p>
+              <h2 className="mt-2 font-display text-3xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
+                THE NEXT CHALLENGE <span className="text-cv-gold">STARTS HERE.</span>
+              </h2>
+            </div>
+            <Link href="/tournaments" className="cv-btn-secondary shrink-0">
+              FULL ROADMAP <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Reveal>
+
+        <div className="grid gap-5 lg:grid-cols-12">
+          {/* Large Featured Event (Clearly labelled planned/sample) */}
+          <div className="flex flex-col justify-between border border-cv-gold/60 bg-cv-card p-7 lg:col-span-7">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="border border-cv-gold bg-cv-gold/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cv-gold">
+                  PLANNED EVENT · REGISTRATION TBD
+                </span>
+                <span className="border border-cv-border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-cv-dim">
+                  FREE ENTRY
+                </span>
+              </div>
+              <h3 className="mt-4 font-display text-3xl uppercase leading-tight text-cv-ink sm:text-4xl">
+                10-FRANCHISE MEGA AUCTION CUP
+              </h3>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-cv-dim">
+                Full Classic ₹130 Cr virtual purse auction across 10 IPL franchises with accelerated
+                unsold rounds and automated 100-point Playing XI scoring.
+              </p>
+
+              <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-cv-border pt-5 font-mono text-xs sm:grid-cols-4">
+                <div>
+                  <dt className="text-[10px] text-cv-muted">FORMAT</dt>
+                  <dd className="mt-1 text-cv-ink">CLASSIC AUCTION</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] text-cv-muted">ENTRY</dt>
+                  <dd className="mt-1 text-cv-lime">FREE ACCOUNT</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] text-cv-muted">START DATE</dt>
+                  <dd className="mt-1 text-cv-ink">TBD</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] text-cv-muted">PARTICIPANTS</dt>
+                  <dd className="mt-1 text-cv-ink">UP TO 10 / TABLE</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/rooms/create?game=auction" className="cv-btn-gold">
+                HOST PRACTICE ROOM <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="/tournaments" className="cv-btn-secondary">
+                EVENT DETAILS
+              </Link>
+            </div>
+          </div>
+
+          {/* 2 Secondary Planned Events */}
+          <div className="grid gap-5 lg:col-span-5">
+            {[
+              {
+                tag: 'PLANNED · REGISTRATION TBD',
+                title: 'NAME CHAIN KNOCKOUT CUP',
+                format: 'LIVES MODE · 30S TIMER',
+                meta: 'START: TBD · 2–10 PLAYERS / ROOM',
+                href: '/rooms/create?game=name-chain',
+                cta: 'HOST PRACTICE ROOM',
+                accent: 'border-cv-lime/40 text-cv-lime',
+              },
+              {
+                tag: 'PLANNED · REGISTRATION TBD',
+                title: 'WEEKEND COMMUNITY LADDER',
+                format: 'ALL FORMATS · WEEKLY POINTS',
+                meta: 'START: TBD · OPEN TO ALL MEMBERS',
+                href: '/leaderboard',
+                cta: 'VIEW LIVE LADDER',
+                accent: 'border-cv-blue/40 text-cv-blue',
+              },
+            ].map((ev) => (
+              <div key={ev.title} className="flex flex-col justify-between border border-cv-border bg-cv-surface p-6">
+                <div>
+                  <span className={cn('inline-block border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em]', ev.accent)}>
+                    {ev.tag}
+                  </span>
+                  <h3 className="mt-3 font-heading text-xl font-bold uppercase text-cv-ink">
+                    {ev.title}
+                  </h3>
+                  <p className="mt-1.5 font-mono text-[10px] uppercase text-cv-dim">{ev.format}</p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-cv-muted">
+                    <Calendar className="h-3 w-3" /> {ev.meta}
+                  </p>
+                </div>
+                <div className="mt-4 border-t border-cv-border pt-3">
+                  <Link href={ev.href} className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-cv-lime hover:underline">
+                    {ev.cta} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ==================== B. GAME UNIVERSE ==================== */}
-      <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+      {/* ==================== 7. FINAL CTA ==================== */}
+      <section className="mx-auto max-w-[1440px] px-4 pb-6 sm:px-6 lg:px-10">
         <Reveal>
-          <div className="mb-10 flex flex-col gap-4 border-b border-cv-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="cv-label text-cv-lime">[ 01 // GAME UNIVERSE ]</p>
-              <h2 className="mt-2 font-display text-4xl uppercase leading-[0.95] text-cv-ink sm:text-5xl">
-                CHOOSE YOUR <span className="text-cv-lime">FORMAT.</span>
-              </h2>
-            </div>
-            <Link href="/games" className="cv-btn-secondary">
-              ALL 6 FORMATS <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </Reveal>
-
-        {/* Featured Live Pair — Asymmetrical Editorial Split */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* 1. Cricket Name Chain (7 cols) */}
-          <Reveal className="lg:col-span-7">
-            <TiltCard
-              accent="lime"
-              className="group h-full border border-cv-border bg-cv-card transition-colors hover:border-cv-lime"
-            >
-              <div className="flex h-full flex-col justify-between p-7 sm:p-9">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 border border-cv-lime bg-cv-lime/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cv-lime">
-                      <span className="h-1.5 w-1.5 rounded-full bg-cv-lime" /> LIVE NOW · 2–10P
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cv-muted">
-                      FORMAT / 01
-                    </span>
-                  </div>
-
-                  {/* Signature Letter Chain Visual */}
-                  <div className="mt-7 flex items-center gap-3 overflow-hidden border border-cv-border/70 bg-cv-bg px-4 py-5 font-display text-4xl sm:text-6xl">
-                    <span className="text-cv-ink">R</span>
-                    <span className="font-mono text-base text-cv-lime">→</span>
-                    <span className="border border-cv-lime bg-cv-lime px-3 py-0.5 text-[#080A08]">
-                      A
-                    </span>
-                    <span className="font-mono text-base text-cv-lime">→</span>
-                    <span className="text-cv-ink">S</span>
-                    <span className="ml-auto hidden font-mono text-[10px] uppercase tracking-[0.14em] text-cv-dim sm:block">
-                      ROHIT SHARMA → AB DE VILLIERS
-                    </span>
-                  </div>
-
-                  <h3 className="mt-6 font-display text-3xl uppercase text-cv-ink sm:text-4xl">
-                    CRICKET NAME CHAIN
-                  </h3>
-                  <p className="mt-3 max-w-lg text-sm leading-relaxed text-cv-dim">
-                    High-speed Antakshari for cricket minds. Chain real cricketers under
-                    server-locked countdowns with canonical alias resolution and duplicate blocks.
-                  </p>
-                </div>
-
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-cv-border pt-5">
-                  <div className="flex gap-2 font-mono text-[10px] uppercase tracking-wider text-cv-dim">
-                    <span className="border border-cv-border px-2 py-1">LIVES</span>
-                    <span className="border border-cv-border px-2 py-1">SURVIVAL</span>
-                    <span className="border border-cv-border px-2 py-1">POINTS</span>
-                  </div>
-                  <Link href="/rooms/create?game=name-chain" className="cv-btn-primary">
-                    <Link2 className="h-4 w-4" /> PLAY NOW
-                  </Link>
-                </div>
-              </div>
-            </TiltCard>
-          </Reveal>
-
-          {/* 2. IPL Auction Arena (5 cols) */}
-          <Reveal delay={0.08} className="lg:col-span-5">
-            <TiltCard
-              accent="gold"
-              className="group h-full border border-cv-border bg-cv-card transition-colors hover:border-cv-gold"
-            >
-              <div className="flex h-full flex-col justify-between p-7 sm:p-9">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 border border-cv-gold bg-cv-gold/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-cv-gold">
-                      <span className="h-1.5 w-1.5 rounded-full bg-cv-gold" /> LIVE NOW · ₹130 CR
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cv-muted">
-                      FORMAT / 02
-                    </span>
-                  </div>
-
-                  <div className="mt-7 border border-cv-gold/30 bg-cv-bg p-5">
-                    <div className="flex items-end justify-between">
-                      <div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cv-dim">
-                          VIRTUAL PURSE
-                        </p>
-                        <p className="font-display text-4xl text-cv-gold sm:text-5xl">₹130CR</p>
-                      </div>
-                      <Gavel className="h-12 w-12 text-cv-gold/80" strokeWidth={1.5} />
-                    </div>
-                  </div>
-
-                  <h3 className="mt-6 font-display text-3xl uppercase text-cv-ink">
-                    IPL AUCTION ARENA
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-cv-dim">
-                    Command one of all 10 IPL franchises with custom crests. Outbid rivals live, manage purse
-                    protection, draft your Playing XI, and score out of 100.
-                  </p>
-                </div>
-
-                <div className="mt-8 flex items-center justify-between gap-4 border-t border-cv-border pt-5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-cv-dim">
-                    QUICK · CLASSIC · FULL
-                  </span>
-                  <Link href="/rooms/create?game=auction" className="cv-btn-gold">
-                    PLAY NOW
-                  </Link>
-                </div>
-              </div>
-            </TiltCard>
-          </Reveal>
-        </div>
-
-        {/* Upcoming 4 Formats — Editorial Preview Mosaic */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              num: '03',
-              title: 'CRICKET QUIZ',
-              desc: 'Timed MCQ trivia with speed & streak multipliers.',
-              badge: 'ELECTRIC BLUE',
-              accent: 'text-cv-blue border-cv-blue/40',
-              tilt: 'blue' as const,
-              glyph: '?',
-            },
-            {
-              num: '04',
-              title: 'GUESS THE CRICKETER',
-              desc: 'Progressive career clues and silhouette reveals.',
-              badge: 'COMING SOON',
-              accent: 'text-cv-lime border-cv-lime/40',
-              tilt: 'lime' as const,
-              glyph: 'ID',
-            },
-            {
-              num: '05',
-              title: 'CRICKET WORDLE',
-              desc: 'Six attempts. Daily player names & jargon.',
-              badge: 'COMING SOON',
-              accent: 'text-cv-lime border-cv-lime/40',
-              tilt: 'lime' as const,
-              glyph: 'W6',
-            },
-            {
-              num: '06',
-              title: 'BUILD PLAYING XI',
-              desc: 'Budget draft challenge with automated scoring.',
-              badge: 'COMING SOON',
-              accent: 'text-cv-gold border-cv-gold/40',
-              tilt: 'gold' as const,
-              glyph: 'XI',
-            },
-          ].map((item, i) => (
-            <Reveal key={item.num} delay={i * 0.05}>
-              <Link href="/games" className="block h-full">
-                <TiltCard
-                  accent={item.tilt}
-                  className="h-full border border-cv-border bg-cv-surface p-5 transition-colors hover:border-cv-ink/40"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] text-cv-muted">/{item.num}</span>
-                    <span className={`border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${item.accent}`}>
-                      COMING SOON
-                    </span>
-                  </div>
-                  <div className="my-5 font-display text-5xl leading-none text-cv-elevated">
-                    {item.glyph}
-                  </div>
-                  <h4 className="font-heading text-base font-bold uppercase tracking-wide text-cv-ink">
-                    {item.title}
-                  </h4>
-                  <p className="mt-1.5 text-xs leading-relaxed text-cv-dim">{item.desc}</p>
-                </TiltCard>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* ==================== C. HOW IT WORKS ==================== */}
-      <section className="border-y border-cv-border bg-cv-surface">
-        <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
-          <p className="cv-label text-cv-lime">[ 02 // PROTOCOL ]</p>
-          <h2 className="mt-2 font-display text-3xl uppercase text-cv-ink sm:text-5xl">
-            THREE MOVES TO <span className="text-cv-lime">KICKOFF.</span>
-          </h2>
-
-          <div className="mt-10 grid gap-0 border border-cv-border md:grid-cols-3 md:divide-x md:divide-cv-border">
-            {[
-              {
-                step: '01',
-                title: 'CREATE OR JOIN A ROOM',
-                desc: 'Host configures rules and receives a unique 6-character code or shareable invite URL.',
-                icon: Shield,
-              },
-              {
-                step: '02',
-                title: 'CHALLENGE YOUR RIVALS',
-                desc: 'Real-time Socket.IO sync keeps timers, bids, turns, and duplicates strictly server-authoritative.',
-                icon: Swords,
-              },
-              {
-                step: '03',
-                title: 'CLIMB & COLLECT',
-                desc: 'Every completed match awards XP, updates your profile history, and climbs global standings.',
-                icon: Trophy,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.step} className="border-b border-cv-border p-7 last:border-b-0 md:border-b-0">
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-5xl text-cv-lime/25">{item.step}</span>
-                    <Icon className="h-5 w-5 text-cv-lime" />
-                  </div>
-                  <h3 className="mt-6 font-heading text-lg font-bold uppercase tracking-wide text-cv-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-cv-dim">{item.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== D. COMPETITIVE SECTION ==================== */}
-      <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
-        <div className="grid gap-8 lg:grid-cols-12">
-          {/* Top Players (Real DB data!) */}
-          <div className="lg:col-span-7">
-            <div className="mb-5 flex items-end justify-between">
-              <div>
-                <p className="cv-label text-cv-gold">[ 03 // COMPETITIVE ]</p>
-                <h2 className="mt-2 font-display text-3xl uppercase text-cv-ink sm:text-4xl">
-                  LIVE <span className="text-cv-gold">STANDINGS.</span>
-                </h2>
-              </div>
-              <Link href="/leaderboard" className="font-mono text-xs uppercase tracking-wider text-cv-lime hover:underline">
-                FULL TABLE →
-              </Link>
-            </div>
-
-            <div className="border border-cv-border bg-cv-card">
-              {leaders.length === 0 ? (
-                <div className="p-10 text-center">
-                  <Trophy className="mx-auto h-9 w-9 text-cv-gold/60" />
-                  <p className="mt-3 font-heading text-base font-bold uppercase text-cv-ink">
-                    THE #1 SEAT IS OPEN
-                  </p>
-                  <p className="mt-1 text-xs text-cv-dim">
-                    Finish a live match to record the first official leaderboard entry.
-                  </p>
-                  <Link href="/lobby" className="cv-btn-gold mt-5">
-                    START FIRST MATCH
-                  </Link>
-                </div>
-              ) : (
-                <div className="divide-y divide-cv-border">
-                  {leaders.map((row) => (
-                    <div key={row.userId} className="flex items-center justify-between px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`inline-flex h-7 w-7 items-center justify-center font-mono text-xs font-bold ${
-                            row.rank === 1
-                              ? 'bg-cv-gold text-[#080A08]'
-                              : row.rank === 2
-                                ? 'bg-[#D2D4CC] text-[#080A08]'
-                                : row.rank === 3
-                                  ? 'bg-[#CD7F32] text-[#080A08]'
-                                  : 'bg-cv-elevated text-cv-dim'
-                          }`}
-                        >
-                          {row.rank}
-                        </span>
-                        <AvatarBadge avatar={row.avatar} name={row.displayName} size="sm" />
-                        <span className="font-heading text-sm font-bold uppercase text-cv-ink">
-                          {row.displayName}
-                        </span>
-                        {row.rank === 1 && <Crown className="h-3.5 w-3.5 text-cv-gold" />}
-                      </div>
-                      <div className="text-right font-mono text-xs">
-                        <span className="font-bold text-cv-lime">{row.totalPoints} PTS</span>
-                        <span className="ml-3 text-cv-muted">{row.wins}W</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Season 01 Tournaments Spotlight */}
-          <div className="lg:col-span-5">
-            <div className="mb-5">
-              <p className="cv-label text-cv-blue">[ 04 // EVENTS ]</p>
-              <h2 className="mt-2 font-display text-3xl uppercase text-cv-ink sm:text-4xl">
-                SEASON <span className="text-cv-blue">01.</span>
-              </h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="border border-cv-blue/40 bg-cv-card p-6">
-                <span className="border border-cv-blue px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-cv-blue">
-                  ROADMAP · UPCOMING
-                </span>
-                <h3 className="mt-3 font-heading text-xl font-bold uppercase text-cv-ink">
-                  KNOCKOUT BRACKETS &amp; COMMUNITY CUPS
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-cv-dim">
-                  Multi-round Name Chain cups and 10-team Classic IPL Auctions are planned for
-                  Season 01. Private friend rooms are live today.
-                </p>
-                <Link href="/tournaments" className="cv-btn-blue mt-5">
-                  VIEW ROADMAP
-                </Link>
-              </div>
-
-              <div className="border border-cv-border bg-cv-surface p-5">
-                <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-cv-lime">
-                  <Zap className="h-3.5 w-3.5" /> QUICK JOIN
-                </div>
-                <p className="mt-2 text-xs text-cv-dim">
-                  Already have a 6-character invite code from a friend?
-                </p>
-                <Link href="/rooms/join" className="cv-btn-secondary mt-3 w-full">
-                  JOIN BY CODE
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== E. FINAL CTA ==================== */}
-      <section className="mx-auto max-w-[1440px] px-4 pb-8 sm:px-6 lg:px-10">
-        <Reveal>
-          <div className="relative overflow-hidden border-2 border-cv-lime bg-cv-card px-6 py-14 text-center sm:px-12 sm:py-20">
+          <div className="relative overflow-hidden border-2 border-cv-lime bg-cv-lime px-6 py-14 text-center text-[#080A08] sm:px-12 sm:py-16">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-cv-halftone bg-[size:18px_18px] opacity-25"
+              className="pointer-events-none absolute inset-0 opacity-15"
+              style={{
+                backgroundImage: 'radial-gradient(#080A08 1px, transparent 1px)',
+                backgroundSize: '18px 18px',
+              }}
             />
-            <div className="relative mx-auto max-w-2xl space-y-6">
-              <p className="cv-label text-cv-lime">[ READY TO COMPETE? ]</p>
-              <h2 className="font-display text-4xl uppercase leading-[0.95] text-cv-ink sm:text-6xl">
-                YOUR CRICKET UNIVERSE IS <span className="text-cv-lime">WAITING.</span>
+            <div className="relative mx-auto max-w-3xl space-y-5">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-[#080A08]/75">
+                [ YOUR TURN ]
+              </p>
+              <h2 className="font-display text-3xl uppercase leading-[0.95] text-[#080A08] sm:text-6xl">
+                GOT A FRIEND WHO KNOWS CRICKET?
               </h2>
+              <p className="mx-auto max-w-lg text-sm font-medium text-[#080A08]/80 sm:text-base">
+                There&apos;s only one way to find out. Challenge them on CricVerse.
+              </p>
               <div className="pt-2">
                 <Link
-                  href={user ? '/lobby' : '/auth?mode=register'}
-                  className="cv-btn-primary px-9 py-4 text-sm shadow-brutal-dark"
+                  href={user ? '/rooms/create' : '/auth?mode=register'}
+                  className="inline-flex items-center justify-center gap-2 border-2 border-[#080A08] bg-[#080A08] px-8 py-4 font-heading text-xs font-bold uppercase tracking-[0.16em] text-cv-lime transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[#191D17] sm:text-sm"
                 >
-                  ENTER CRICVERSE <ArrowRight className="h-4 w-4" />
+                  START PLAYING <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
