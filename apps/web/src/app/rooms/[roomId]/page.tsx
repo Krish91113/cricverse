@@ -19,6 +19,7 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { AvatarBadge } from '@/components/AvatarBadge';
 import { ConnectionBadge } from '@/components/ConnectionBadge';
+import { FranchiseLogo } from '@/components/FranchiseLogo';
 import { useToast } from '@/components/ToastProvider';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
@@ -370,8 +371,9 @@ export default function WaitingRoomPage() {
                             </span>
                           </div>
                           {franchise && (
-                            <p className="mt-1 font-mono text-[10px] text-cv-gold">
-                              {franchise.shortCode} · {franchise.name}
+                            <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] text-cv-gold">
+                              <FranchiseLogo franchiseKey={franchise.key} shortCode={franchise.shortCode} size="xs" className="h-4 w-4" />
+                              {franchise.name}
                             </p>
                           )}
                         </div>
@@ -397,9 +399,9 @@ export default function WaitingRoomPage() {
               <div className="border border-cv-border bg-cv-card p-5">
                 <p className="cv-label mb-1 text-cv-gold">[ AUCTION // SELECT FRANCHISE ]</p>
                 <p className="mb-4 text-xs text-cv-dim">
-                  Original fictional teams. One participant per franchise.
+                  Pick your team with full IPL names and custom crest logos. One participant per franchise.
                 </p>
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {AUCTION_FRANCHISES.map((fr) => {
                     const owner = room.players.find((p) => p.franchiseKey === fr.key);
                     const isMine = owner?.userId === user.id;
@@ -419,20 +421,19 @@ export default function WaitingRoomPage() {
                               : 'border-cv-border bg-cv-surface hover:border-cv-gold/60',
                         )}
                       >
-                        <span
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center font-display text-xs text-white"
-                          style={{
-                            background: `linear-gradient(135deg, ${fr.primaryColor}, ${fr.secondaryColor})`,
-                          }}
-                        >
-                          {fr.shortCode}
-                        </span>
+                        <FranchiseLogo
+                          franchiseKey={fr.key}
+                          shortCode={fr.shortCode}
+                          primaryColor={fr.primaryColor}
+                          secondaryColor={fr.secondaryColor}
+                          size="sm"
+                        />
                         <div className="min-w-0">
-                          <p className="truncate font-heading text-xs font-bold uppercase text-cv-ink">
+                          <p className="font-heading text-xs font-bold uppercase text-cv-ink">
                             {fr.name}
                           </p>
                           <p className="truncate font-mono text-[10px] text-cv-dim">
-                            {isMine ? 'YOUR PICK' : taken ? owner?.displayName : fr.tagline}
+                            {isMine ? 'YOUR PICK' : taken ? owner?.displayName : `${fr.shortCode} · ${fr.tagline}`}
                           </p>
                         </div>
                       </button>

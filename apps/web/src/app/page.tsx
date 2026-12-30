@@ -50,7 +50,7 @@ const MARQUEE_ITEMS = [
   'SERVER-AUTHORITATIVE',
   '₹130 CR VIRTUAL PURSE',
   'BUILD YOUR LEGACY',
-  '10 ORIGINAL FRANCHISES',
+  '10 IPL FRANCHISES',
   'ZERO PAY-TO-WIN',
 ];
 
@@ -328,7 +328,7 @@ export default function LandingPage() {
                     IPL AUCTION ARENA
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-cv-dim">
-                    Command one of 10 original franchises. Outbid rivals live, manage purse
+                    Command one of all 10 IPL franchises with custom crests. Outbid rivals live, manage purse
                     protection, draft your Playing XI, and score out of 100.
                   </p>
                 </div>

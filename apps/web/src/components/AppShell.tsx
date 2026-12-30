@@ -326,7 +326,7 @@ export function AppShell({
             <p className="font-mono text-[11px] leading-relaxed text-cv-muted">
               BUILD / V1.0-NEO<br />
               ENGINE / SOCKET.IO + NESTJS<br />
-              FRANCHISES / 100% ORIGINAL FICTIONAL
+              FRANCHISES / 10 FAN-TRIBUTE IPL CRESTS
             </p>
           </div>
         </div>

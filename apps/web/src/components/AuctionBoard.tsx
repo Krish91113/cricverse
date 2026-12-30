@@ -18,6 +18,7 @@ import { formatINR, makeIdempotencyKey } from '@/lib/format';
 import { getSocket } from '@/lib/socket';
 import { ConnectionBadge } from './ConnectionBadge';
 import { CountdownTimer } from './CountdownTimer';
+import { FranchiseLogo } from './FranchiseLogo';
 import { useToast } from './ToastProvider';
 
 interface AuctionBoardProps {
@@ -372,19 +373,20 @@ export function AuctionBoard({ snapshot, currentUserId, connected }: AuctionBoar
           {myTeam ? (
             <div className="mt-4 space-y-5">
               <div className="flex items-center gap-3">
-                <span
-                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center font-display text-sm text-white"
-                  style={{
-                    background: `linear-gradient(135deg, ${myTeam.primaryColor}, ${myTeam.secondaryColor})`,
-                  }}
-                >
-                  {myTeam.shortCode}
-                </span>
+                <FranchiseLogo
+                  franchiseKey={myTeam.franchiseKey}
+                  shortCode={myTeam.shortCode}
+                  primaryColor={myTeam.primaryColor}
+                  secondaryColor={myTeam.secondaryColor}
+                  size="md"
+                />
                 <div className="min-w-0">
-                  <p className="truncate font-heading text-sm font-bold uppercase text-cv-ink">
+                  <p className="font-heading text-sm font-bold uppercase leading-tight text-cv-ink">
                     {myTeam.franchiseName}
                   </p>
-                  <p className="font-mono text-[10px] text-cv-dim">{myTeam.displayName}</p>
+                  <p className="font-mono text-[10px] text-cv-dim">
+                    {myTeam.shortCode} · {myTeam.displayName}
+                  </p>
                 </div>
               </div>
 
@@ -603,7 +605,7 @@ export function AuctionBoard({ snapshot, currentUserId, connected }: AuctionBoar
       {/* BOTTOM: Participating Teams Strip */}
       <div className="border border-cv-border bg-cv-surface p-4">
         <p className="cv-label mb-3">PARTICIPATING FRANCHISES ({snapshot.teams.length})</p>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {snapshot.teams.map((t) => (
             <div
               key={t.teamId}
@@ -618,19 +620,21 @@ export function AuctionBoard({ snapshot, currentUserId, connected }: AuctionBoar
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center font-display text-[10px] text-white"
-                    style={{
-                      background: `linear-gradient(135deg, ${t.primaryColor}, ${t.secondaryColor})`,
-                    }}
-                  >
-                    {t.shortCode}
-                  </span>
-                  <p className="truncate font-heading text-xs font-bold uppercase text-cv-ink">
-                    {t.franchiseName}
-                  </p>
+                  <FranchiseLogo
+                    franchiseKey={t.franchiseKey}
+                    shortCode={t.shortCode}
+                    primaryColor={t.primaryColor}
+                    secondaryColor={t.secondaryColor}
+                    size="xs"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-heading text-[11px] font-bold uppercase leading-tight text-cv-ink">
+                      {t.franchiseName}
+                    </p>
+                    <p className="font-mono text-[9px] text-cv-muted">{t.shortCode}</p>
+                  </div>
                 </div>
-                <span className="font-mono text-xs font-bold text-cv-gold">
+                <span className="shrink-0 font-mono text-xs font-bold text-cv-gold">
                   {formatINR(t.purseRemainingLakhs)}
                 </span>
               </div>

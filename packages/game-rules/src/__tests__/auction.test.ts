@@ -40,7 +40,7 @@ function makeSquadPlayer(
 }
 
 describe('IPL Auction Arena rules', () => {
-  it('defines 10 unique original fictional franchises', () => {
+  it('defines 10 unique IPL franchises', () => {
     expect(AUCTION_FRANCHISES).toHaveLength(10);
     expect(new Set(AUCTION_FRANCHISES.map((f) => f.key)).size).toBe(10);
     expect(new Set(AUCTION_FRANCHISES.map((f) => f.shortCode)).size).toBe(10);

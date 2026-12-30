@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AUCTION_FRANCHISES } from '@cricverse/game-rules';
 import { ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { FranchiseLogo } from '@/components/FranchiseLogo';
 
 export default function CommunityPage() {
   return (
@@ -35,8 +36,8 @@ export default function CommunityPage() {
             },
             {
               icon: Users,
-              title: 'ORIGINAL BRANDING',
-              desc: 'All 10 Auction Arena franchises feature original names, monograms, and color identities created for CricVerse.',
+              title: 'ALL 10 IPL TEAMS',
+              desc: 'Pick from all 10 franchises with full names, official short codes, team colors, and custom-drawn crest emblems.',
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -52,26 +53,27 @@ export default function CommunityPage() {
           })}
         </div>
 
-        {/* 10 Original Franchises Showcase */}
+        {/* 10 Franchises Showcase */}
         <div>
-          <p className="cv-label mb-3 text-cv-gold">[ AUCTION ARENA // 10 ORIGINAL FRANCHISES ]</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <p className="cv-label mb-3 text-cv-gold">[ AUCTION ARENA // ALL 10 IPL FRANCHISES ]</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {AUCTION_FRANCHISES.map((fr) => (
               <div key={fr.key} className="border border-cv-border bg-cv-surface p-4">
                 <div className="flex items-center gap-3">
-                  <span
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center font-display text-xs text-white"
-                    style={{
-                      background: `linear-gradient(135deg, ${fr.primaryColor}, ${fr.secondaryColor})`,
-                    }}
-                  >
-                    {fr.shortCode}
-                  </span>
+                  <FranchiseLogo
+                    franchiseKey={fr.key}
+                    shortCode={fr.shortCode}
+                    primaryColor={fr.primaryColor}
+                    secondaryColor={fr.secondaryColor}
+                    size="sm"
+                  />
                   <div className="min-w-0">
-                    <p className="truncate font-heading text-xs font-bold uppercase text-cv-ink">
+                    <p className="font-heading text-xs font-bold uppercase leading-tight text-cv-ink">
                       {fr.name}
                     </p>
-                    <p className="truncate font-mono text-[10px] text-cv-muted">{fr.tagline}</p>
+                    <p className="truncate font-mono text-[10px] text-cv-muted">
+                      {fr.shortCode} · {fr.city}
+                    </p>
                   </div>
                 </div>
               </div>
