@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cricverse-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cricverse
+      POSTGRES_PASSWORD: cricverse
+      POSTGRES_DB: cricverse
+    ports:
+      - "5432:5432"
+    volumes:
+      - cricverse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cricverse -d cricverse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cricverse-redis
+    restart: unless-stopped
+    profiles: ["scaling"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - cricverse_redisdata:/data
+
+volumes:
+  cricverse_pgdata:
+  cricverse_redisdata:

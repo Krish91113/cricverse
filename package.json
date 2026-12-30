@@ -1,0 +1,27 @@
+{
+  "name": "cricverse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CricVerse — Browser-based, real-time multiplayer cricket gaming platform (Cricket Name Chain & IPL Auction Arena)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build --workspace=@cricverse/shared-types && npm run build --workspace=@cricverse/game-rules",
+    "build": "npm run build:packages && npm run build --workspace=@cricverse/api && npm run build --workspace=@cricverse/web",
+    "dev:api": "npm run dev --workspace=@cricverse/api",
+    "dev:web": "npm run dev --workspace=@cricverse/web",
+    "db:generate": "npm run db:generate --workspace=@cricverse/api",
+    "db:push": "npm run db:push --workspace=@cricverse/api",
+    "db:seed": "npm run db:seed --workspace=@cricverse/api",
+    "db:setup": "npm run db:generate && npm run db:push && npm run db:seed",
+    "test": "npm run test --workspace=@cricverse/game-rules && npm run test --workspace=@cricverse/api",
+    "test:rules": "npm run test --workspace=@cricverse/game-rules",
+    "test:api": "npm run test --workspace=@cricverse/api",
+    "typecheck": "npm run build:packages && npm run typecheck --workspace=@cricverse/api && npm run typecheck --workspace=@cricverse/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,323 @@
+// CricVerse Prisma Schema (SQLite zero-setup local default)
+// For PostgreSQL (Docker Compose / production), use prisma/schema.postgresql.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  avatar       String   @default("cricket-ball")
+  role         String   @default("USER") // USER | ADMIN
+  disabled     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  hostedRooms  Room[]                @relation("RoomHost")
+  roomPlayers  RoomPlayer[]
+  matchPlayers MatchPlayer[]
+  scoreEvents  ScoreEvent[]
+  submissions  NameChainSubmission[]
+  auctionTeams AuctionTeam[]
+  auctionBids  AuctionBid[]
+  wonResults   MatchResult[]         @relation("MatchWinner")
+}
+
+model Game {
+  id                  String   @id @default(cuid())
+  key                 String   @unique // "name-chain" | "auction"
+  name                String
+  description         String
+  minPlayers          Int      @default(2)
+  maxPlayers          Int      @default(10)
+  enabled             Boolean  @default(true)
+  defaultSettingsJson String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  rooms   Room[]
+  matches Match[]
+}
+
+model Room {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  gameId        String
+  hostUserId    String
+  status        String    @default("WAITING") // WAITING | IN_PROGRESS | COMPLETED | CANCELLED | EXPIRED
+  locked        Boolean   @default(false)
+  settingsJson  String
+  activeMatchId String?
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime?
+
+  game    Game         @relation(fields: [gameId], references: [id])
+  host    User         @relation("RoomHost", fields: [hostUserId], references: [id])
+  players RoomPlayer[]
+  matches Match[]
+}
+
+model RoomPlayer {
+  id               String   @id @default(cuid())
+  roomId           String
+  userId           String
+  seat             Int
+  isReady          Boolean  @default(false)
+  connectionStatus String   @default("CONNECTED") // CONNECTED | DISCONNECTED
+  franchiseKey     String?
+  joinedAt         DateTime @default(now())
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@unique([roomId, seat])
+}
+
+model Match {
+  id                String    @id @default(cuid())
+  roomId            String
+  gameId            String
+  status            String    @default("WAITING") // WAITING | STARTING | IN_PROGRESS | PAUSED | COMPLETED | CANCELLED | ABANDONED
+  rulesSnapshotJson String
+  stateSnapshotJson String?
+  startedAt         DateTime  @default(now())
+  endedAt           DateTime?
+
+  room        Room                  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  game        Game                  @relation(fields: [gameId], references: [id])
+  players     MatchPlayer[]
+  events      GameEvent[]
+  scoreEvents ScoreEvent[]
+  submissions NameChainSubmission[]
+  usedPlayers UsedPlayer[]
+  auctionTeams AuctionTeam[]
+  auctionLots AuctionLot[]
+  auctionBids AuctionBid[]
+  squadPlayers SquadPlayer[]
+  result      MatchResult?
+}
+
+model MatchPlayer {
+  id         String @id @default(cuid())
+  matchId    String
+  userId     String
+  seat       Int
+  status     String @default("ACTIVE") // ACTIVE | ELIMINATED | LEFT | COMPLETED
+  finalScore Float  @default(0)
+  rank       Int?
+  outcome    String @default("PARTICIPANT") // WINNER | RUNNER_UP | PARTICIPANT | ELIMINATED | DISQUALIFIED
+  statsJson  String @default("{}")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+}
+
+model GameEvent {
+  id             String   @id @default(cuid())
+  matchId        String
+  sequence       Int
+  eventType      String
+  payloadJson    String
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, sequence])
+  @@unique([matchId, idempotencyKey])
+}
+
+model ScoreEvent {
+  id             String   @id @default(cuid())
+  matchId        String
+  userId         String
+  pointsDelta    Float
+  reason         String
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, idempotencyKey])
+}
+
+model CricketPlayer {
+  id             String   @id @default(cuid())
+  canonicalName  String
+  normalizedName String   @unique
+  startingLetter String
+  endingLetter   String
+  country        String
+  isOverseas     Boolean  @default(false)
+  role           String   // BATTER | BOWLER | ALL_ROUNDER | WICKETKEEPER
+  battingStyle   String
+  bowlingStyle   String
+  rating         Int      @default(75)
+  leadership     Int      @default(60)
+  basePriceLakhs Int      @default(30)
+  auctionSet     String   @default("UNCAPPED_PLAYERS")
+  isLegend       Boolean  @default(false)
+  isUncapped     Boolean  @default(false)
+  recentForm     String?
+  dataSource     String   @default("cricverse-curated-seed-v1")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  aliases      PlayerAlias[]
+  submissions  NameChainSubmission[]
+  usedIn       UsedPlayer[]
+  auctionLots  AuctionLot[]
+  squadPlayers SquadPlayer[]
+}
+
+model PlayerAlias {
+  id              String   @id @default(cuid())
+  cricketPlayerId String
+  alias           String
+  normalizedAlias String   @unique
+  compactAlias    String
+  createdAt       DateTime @default(now())
+
+  cricketPlayer CricketPlayer @relation(fields: [cricketPlayerId], references: [id], onDelete: Cascade)
+}
+
+model NameChainSubmission {
+  id              String   @id @default(cuid())
+  matchId         String
+  userId          String
+  cricketPlayerId String?
+  submittedText   String
+  turnNumber      Int
+  accepted        Boolean
+  reason          String?
+  pointsDelta     Int      @default(0)
+  idempotencyKey  String?
+  createdAt       DateTime @default(now())
+
+  match         Match          @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cricketPlayer CricketPlayer? @relation(fields: [cricketPlayerId], references: [id])
+
+  @@unique([matchId, idempotencyKey])
+}
+
+model UsedPlayer {
+  id              String   @id @default(cuid())
+  matchId         String
+  cricketPlayerId String
+  createdAt       DateTime @default(now())
+
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  cricketPlayer CricketPlayer @relation(fields: [cricketPlayerId], references: [id])
+
+  @@unique([matchId, cricketPlayerId])
+}
+
+model AuctionTeam {
+  id                 String   @id @default(cuid())
+  matchId            String
+  userId             String
+  franchiseKey       String
+  initialPurseLakhs  Int
+  purseRemainingLakhs Int
+  playingXIJson      String?
+  captainId          String?
+  impactPlayerId     String?
+  scoreBreakdownJson String?
+  createdAt          DateTime @default(now())
+
+  match        Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  squadPlayers SquadPlayer[]
+  wonLots      AuctionLot[]  @relation("SoldToTeam")
+
+  @@unique([matchId, userId])
+  @@unique([matchId, franchiseKey])
+}
+
+model AuctionLot {
+  id              String   @id @default(cuid())
+  matchId         String
+  cricketPlayerId String
+  lotOrder        Int
+  isAccelerated   Boolean  @default(false)
+  basePriceLakhs  Int
+  status          String   @default("PENDING") // PENDING | ACTIVE | SOLD | UNSOLD
+  soldPriceLakhs  Int?
+  soldToTeamId    String?
+  createdAt       DateTime @default(now())
+
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  cricketPlayer CricketPlayer @relation(fields: [cricketPlayerId], references: [id])
+  soldToTeam    AuctionTeam?  @relation("SoldToTeam", fields: [soldToTeamId], references: [id])
+  bids          AuctionBid[]
+
+  @@index([matchId, lotOrder])
+}
+
+model AuctionBid {
+  id             String   @id @default(cuid())
+  matchId        String
+  lotId          String
+  userId         String
+  franchiseKey   String
+  amountLakhs    Int
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  match Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  lot   AuctionLot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, idempotencyKey])
+  @@index([lotId, amountLakhs])
+}
+
+model SquadPlayer {
+  id                 String   @id @default(cuid())
+  teamId             String
+  matchId            String
+  cricketPlayerId    String
+  purchasePriceLakhs Int
+  createdAt          DateTime @default(now())
+
+  team          AuctionTeam   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  match         Match         @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  cricketPlayer CricketPlayer @relation(fields: [cricketPlayerId], references: [id])
+
+  @@unique([matchId, cricketPlayerId])
+}
+
+model MatchResult {
+  id                String   @id @default(cuid())
+  matchId           String   @unique
+  winnerUserId      String?
+  resultPayloadJson String
+  createdAt         DateTime @default(now())
+
+  match  Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  winner User? @relation("MatchWinner", fields: [winnerUserId], references: [id])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  targetType  String
+  targetId    String?
+  detailJson  String   @default("{}")
+  createdAt   DateTime @default(now())
+}
